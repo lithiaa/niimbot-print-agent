@@ -1,16 +1,21 @@
-package com.niimbot.printagent.ui
+﻿package com.niimbot.printagent.ui
 
 import android.graphics.Bitmap
+import android.net.Uri
 import android.os.Bundle
 import android.util.LruCache
+import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.EditText
 import android.widget.ImageView
+import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.widget.TooltipCompat
 import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.Fragment
@@ -22,10 +27,13 @@ import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.niimbot.printagent.R
+import com.niimbot.printagent.label.LabelSkuGenerator
 import com.niimbot.printagent.pos.IntegrationConfigStore
 import com.niimbot.printagent.pos.PosApiClient
 import com.niimbot.printagent.pos.PosApiResult
 import com.niimbot.printagent.pos.PosProduct
+import com.niimbot.printagent.util.ProductExcelHelper
+import com.niimbot.printagent.util.ProductExcelRow
 import dagger.hilt.android.AndroidEntryPoint
 import java.text.NumberFormat
 import java.util.Locale
@@ -46,7 +54,7 @@ class ProductInfoFragment : Fragment() {
 
     private lateinit var searchInput: EditText
     private lateinit var addButton: MaterialButton
-    private lateinit var supplierOrdersButton: MaterialButton
+    private lateinit var excelButton: MaterialButton
     private lateinit var sortButton: MaterialButton
     private lateinit var filterButton: MaterialButton
     private lateinit var recyclerView: RecyclerView
@@ -68,6 +76,22 @@ class ProductInfoFragment : Fragment() {
     private var selectedFilter = ProductStockFilter.ALL
     private var selectedSort = ProductSort.NAME_ASC
 
+    private val createTemplateLauncher = registerForActivityResult(
+        ActivityResultContracts.CreateDocument("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+    ) { uri -> uri?.let { saveTemplateToUri(it) } }
+
+    private val exportProductsLauncher = registerForActivityResult(
+        ActivityResultContracts.CreateDocument("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+    ) { uri -> uri?.let { exportProductsToUri(it) } }
+
+    private val importAddLauncher = registerForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri -> uri?.let { readAndConfirmBulkAdd(it) } }
+
+    private val importUpdateLauncher = registerForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri -> uri?.let { readAndConfirmBulkUpdate(it) } }
+
     override fun onCreateView(
         inflater: LayoutInflater,
         container: ViewGroup?,
@@ -78,7 +102,7 @@ class ProductInfoFragment : Fragment() {
         super.onViewCreated(view, savedInstanceState)
         searchInput = view.findViewById(R.id.et_product_search)
         addButton = view.findViewById(R.id.btn_add_product)
-        supplierOrdersButton = view.findViewById(R.id.btn_supplier_orders)
+        excelButton = view.findViewById(R.id.btn_product_excel)
         sortButton = view.findViewById(R.id.btn_product_sort)
         filterButton = view.findViewById(R.id.btn_product_filter)
         recyclerView = view.findViewById(R.id.rv_product_info)
@@ -110,7 +134,7 @@ class ProductInfoFragment : Fragment() {
         searchInput.setText(savedState.query)
         searchInput.setSelection(searchInput.text.length)
         TooltipCompat.setTooltipText(addButton, getString(R.string.product_add))
-        TooltipCompat.setTooltipText(supplierOrdersButton, getString(R.string.supplier_orders_open))
+        TooltipCompat.setTooltipText(excelButton, getString(R.string.product_excel_actions))
 
         adapter = ProductInfoAdapter(
             scope = viewLifecycleOwner.lifecycleScope,
@@ -133,7 +157,7 @@ class ProductInfoFragment : Fragment() {
 
         swipeRefresh.setOnRefreshListener { loadProducts(currentPage) }
         addButton.setOnClickListener { openCreateProduct() }
-        supplierOrdersButton.setOnClickListener { openSupplierOrders() }
+        excelButton.setOnClickListener { showExcelActionsDialog() }
         sortButton.setOnClickListener { showSortDialog() }
         filterButton.setOnClickListener { showFilterDialog() }
         previousButton.setOnClickListener { loadProducts(currentPage - 1) }
@@ -159,6 +183,413 @@ class ProductInfoFragment : Fragment() {
     override fun onPause() {
         captureState()
         super.onPause()
+    }
+
+    private fun showExcelActionsDialog() {
+        val options = arrayOf(
+            getString(R.string.product_excel_download_template),
+            getString(R.string.product_excel_export_products),
+            getString(R.string.product_excel_bulk_add),
+            getString(R.string.product_excel_bulk_update)
+        )
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.product_excel_title)
+            .setItems(options) { _, which ->
+                when (which) {
+                    0 -> createTemplateLauncher.launch("template_data_barang.xlsx")
+                    1 -> {
+                        if (configStore.getAccessToken().isNullOrBlank()) {
+                            Toast.makeText(requireContext(), R.string.pos_login_required, Toast.LENGTH_LONG).show()
+                        } else {
+                            exportProductsLauncher.launch("data_barang_lithia.xlsx")
+                        }
+                    }
+                    2 -> {
+                        if (configStore.getAccessToken().isNullOrBlank()) {
+                            Toast.makeText(requireContext(), R.string.pos_login_required, Toast.LENGTH_LONG).show()
+                        } else {
+                            importAddLauncher.launch(arrayOf(
+                                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                                "application/vnd.ms-excel",
+                                "text/csv",
+                                "*/*"
+                            ))
+                        }
+                    }
+                    3 -> {
+                        if (configStore.getAccessToken().isNullOrBlank()) {
+                            Toast.makeText(requireContext(), R.string.pos_login_required, Toast.LENGTH_LONG).show()
+                        } else {
+                            importUpdateLauncher.launch(arrayOf(
+                                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                                "application/vnd.ms-excel",
+                                "text/csv",
+                                "*/*"
+                            ))
+                        }
+                    }
+                }
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
+    private fun saveTemplateToUri(uri: Uri) {
+        viewLifecycleOwner.lifecycleScope.launch {
+            val (progressDialog, _) = showExcelProgressDialog(
+                getString(R.string.product_excel_download_template),
+                getString(R.string.product_excel_saving)
+            )
+            val saveResult = withContext(Dispatchers.IO) {
+                runCatching {
+                    requireContext().contentResolver.openOutputStream(uri)?.use { output ->
+                        ProductExcelHelper.createTemplateWorkbook(output)
+                    }
+                }
+            }
+            progressDialog.dismiss()
+            if (saveResult.isSuccess) {
+                Toast.makeText(requireContext(), R.string.product_excel_save_success, Toast.LENGTH_LONG).show()
+            } else {
+                val err = saveResult.exceptionOrNull()?.message ?: ""
+                Toast.makeText(requireContext(), getString(R.string.product_excel_save_failed, err), Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+
+    private fun exportProductsToUri(uri: Uri) {
+        val token = configStore.getAccessToken()
+        if (token.isNullOrBlank()) {
+            Toast.makeText(requireContext(), R.string.pos_login_required, Toast.LENGTH_LONG).show()
+            return
+        }
+        val baseUrl = configStore.getBaseUrl()
+        viewLifecycleOwner.lifecycleScope.launch {
+            val (progressDialog, updateProgress) = showExcelProgressDialog(
+                getString(R.string.product_excel_export_products),
+                getString(R.string.product_excel_saving)
+            )
+
+            val allProducts = mutableListOf<PosProduct>()
+            var page = 1
+            var hasMore = true
+            var totalCount = 0
+
+            while (hasMore) {
+                updateProgress(
+                    getString(
+                        R.string.product_excel_fetching_products,
+                        allProducts.size,
+                        totalCount.coerceAtLeast(allProducts.size)
+                    )
+                )
+                when (
+                    val result = posApiClient.listProducts(
+                        baseUrl,
+                        token,
+                        query = "",
+                        stockStatus = null,
+                        page = page,
+                        limit = 100
+                    )
+                ) {
+                    is PosApiResult.Success -> {
+                        val response = result.value
+                        totalCount = response.total
+                        allProducts.addAll(response.data)
+                        if (response.data.isEmpty() || allProducts.size >= response.total || response.data.size < 100) {
+                            hasMore = false
+                        } else {
+                            page++
+                        }
+                    }
+                    is PosApiResult.Failure -> {
+                        progressDialog.dismiss()
+                        Toast.makeText(requireContext(), result.message, Toast.LENGTH_LONG).show()
+                        return@launch
+                    }
+                    PosApiResult.SessionExpired -> {
+                        progressDialog.dismiss()
+                        Toast.makeText(requireContext(), R.string.pos_session_expired, Toast.LENGTH_LONG).show()
+                        return@launch
+                    }
+                    PosApiResult.NotFound -> {
+                        hasMore = false
+                    }
+                }
+            }
+
+            updateProgress(getString(R.string.product_excel_saving))
+            val saveResult = withContext(Dispatchers.IO) {
+                runCatching {
+                    requireContext().contentResolver.openOutputStream(uri)?.use { output ->
+                        ProductExcelHelper.exportProductsWorkbook(output, allProducts)
+                    }
+                }
+            }
+
+            progressDialog.dismiss()
+            if (saveResult.isSuccess) {
+                Toast.makeText(
+                    requireContext(),
+                    getString(R.string.product_excel_save_success) + " (${allProducts.size} barang)",
+                    Toast.LENGTH_LONG
+                ).show()
+            } else {
+                val err = saveResult.exceptionOrNull()?.message ?: ""
+                Toast.makeText(requireContext(), getString(R.string.product_excel_save_failed, err), Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+
+    private fun readAndConfirmBulkAdd(uri: Uri) {
+        val token = configStore.getAccessToken()
+        if (token.isNullOrBlank()) {
+            Toast.makeText(requireContext(), R.string.pos_login_required, Toast.LENGTH_LONG).show()
+            return
+        }
+        viewLifecycleOwner.lifecycleScope.launch {
+            val (progressDialog, _) = showExcelProgressDialog(
+                getString(R.string.product_excel_title),
+                getString(R.string.product_excel_reading)
+            )
+            val rows = withContext(Dispatchers.IO) {
+                runCatching {
+                    requireContext().contentResolver.openInputStream(uri)?.use { stream ->
+                        ProductExcelHelper.parseProductRows(stream)
+                    }
+                }.getOrNull().orEmpty()
+            }
+            progressDialog.dismiss()
+
+            if (rows.isEmpty()) {
+                MaterialAlertDialogBuilder(requireContext())
+                    .setTitle(R.string.product_excel_title)
+                    .setMessage(R.string.product_excel_empty_file)
+                    .setPositiveButton(R.string.ok, null)
+                    .show()
+                return@launch
+            }
+
+            MaterialAlertDialogBuilder(requireContext())
+                .setTitle(R.string.product_excel_add_confirm_title)
+                .setMessage(getString(R.string.product_excel_add_confirm_message, rows.size))
+                .setPositiveButton(R.string.product_excel_continue) { _, _ ->
+                    executeBulkAdd(rows)
+                }
+                .setNegativeButton(R.string.cancel, null)
+                .show()
+        }
+    }
+
+    private fun executeBulkAdd(rows: List<ProductExcelRow>) {
+        val token = configStore.getAccessToken() ?: return
+        val baseUrl = configStore.getBaseUrl()
+        viewLifecycleOwner.lifecycleScope.launch {
+            val (progressDialog, updateProgress) = showExcelProgressDialog(
+                getString(R.string.product_excel_bulk_add),
+                getString(R.string.product_excel_reading)
+            )
+            var successCount = 0
+            val errors = mutableListOf<String>()
+
+            for ((index, row) in rows.withIndex()) {
+                val itemNumber = index + 1
+                val label = row.nama.ifBlank { row.sku.ifBlank { "Baris $itemNumber" } }
+                updateProgress(getString(R.string.product_excel_add_progress, itemNumber, rows.size, label))
+
+                if (row.nama.isBlank()) {
+                    errors.add("Baris $itemNumber: Nama barang kosong.")
+                    continue
+                }
+
+                val autoSku = LabelSkuGenerator.generate(row.nama)
+                val createInput = row.toCreateInput(autoSkuFallback = autoSku)
+                val result = posApiClient.createProduct(baseUrl, token, createInput)
+                when (result) {
+                    is PosApiResult.Success -> successCount++
+                    is PosApiResult.Failure -> errors.add("Baris $itemNumber (${row.nama}): ${result.message}")
+                    PosApiResult.SessionExpired -> {
+                        errors.add("Sesi login berakhir. Silakan login kembali.")
+                        break
+                    }
+                    PosApiResult.NotFound -> errors.add("Baris $itemNumber: Endpoint barang tidak ditemukan.")
+                }
+            }
+
+            progressDialog.dismiss()
+            showProcessResultDialog(
+                title = getString(R.string.product_excel_bulk_add),
+                successCount = successCount,
+                failedCount = rows.size - successCount,
+                errors = errors
+            )
+            resetSavedListPosition()
+            loadProducts(1, initial = true)
+        }
+    }
+
+    private fun readAndConfirmBulkUpdate(uri: Uri) {
+        val token = configStore.getAccessToken()
+        if (token.isNullOrBlank()) {
+            Toast.makeText(requireContext(), R.string.pos_login_required, Toast.LENGTH_LONG).show()
+            return
+        }
+        viewLifecycleOwner.lifecycleScope.launch {
+            val (progressDialog, _) = showExcelProgressDialog(
+                getString(R.string.product_excel_title),
+                getString(R.string.product_excel_reading)
+            )
+            val rows = withContext(Dispatchers.IO) {
+                runCatching {
+                    requireContext().contentResolver.openInputStream(uri)?.use { stream ->
+                        ProductExcelHelper.parseProductRows(stream)
+                    }
+                }.getOrNull().orEmpty()
+            }
+            progressDialog.dismiss()
+
+            if (rows.isEmpty()) {
+                MaterialAlertDialogBuilder(requireContext())
+                    .setTitle(R.string.product_excel_title)
+                    .setMessage(R.string.product_excel_empty_file)
+                    .setPositiveButton(R.string.ok, null)
+                    .show()
+                return@launch
+            }
+
+            MaterialAlertDialogBuilder(requireContext())
+                .setTitle(R.string.product_excel_update_confirm_title)
+                .setMessage(getString(R.string.product_excel_update_confirm_message, rows.size))
+                .setPositiveButton(R.string.product_excel_continue) { _, _ ->
+                    executeBulkUpdate(rows)
+                }
+                .setNegativeButton(R.string.cancel, null)
+                .show()
+        }
+    }
+
+    private fun executeBulkUpdate(rows: List<ProductExcelRow>) {
+        val token = configStore.getAccessToken() ?: return
+        val baseUrl = configStore.getBaseUrl()
+        viewLifecycleOwner.lifecycleScope.launch {
+            val (progressDialog, updateProgress) = showExcelProgressDialog(
+                getString(R.string.product_excel_bulk_update),
+                getString(R.string.product_excel_reading)
+            )
+            var successCount = 0
+            val errors = mutableListOf<String>()
+
+            for ((index, row) in rows.withIndex()) {
+                val itemNumber = index + 1
+                val sku = row.sku.trim()
+                if (sku.isEmpty()) {
+                    errors.add("Baris $itemNumber: SKU wajib diisi untuk perbarui data.")
+                    continue
+                }
+
+                updateProgress(getString(R.string.product_excel_update_progress, itemNumber, rows.size, sku))
+
+                when (val lookupResult = posApiClient.lookup(baseUrl, token, sku)) {
+                    is PosApiResult.Success -> {
+                        val existingProduct = lookupResult.value
+                        val productId = existingProduct.id
+                        if (productId == null) {
+                            errors.add("SKU $sku: ID barang Sistem tidak ditemukan.")
+                            continue
+                        }
+                        val editInput = row.toEditInput(existingProduct)
+                        val updateResult = posApiClient.updateProductById(baseUrl, token, productId, editInput)
+                        when (updateResult) {
+                            is PosApiResult.Success -> successCount++
+                            is PosApiResult.Failure -> errors.add("SKU $sku: ${updateResult.message}")
+                            PosApiResult.SessionExpired -> {
+                                errors.add("Sesi login berakhir. Silakan login kembali.")
+                                break
+                            }
+                            PosApiResult.NotFound -> errors.add("SKU $sku: Barang tidak lagi ditemukan.")
+                        }
+                    }
+                    is PosApiResult.NotFound -> {
+                        errors.add("SKU $sku: Barang tidak ditemukan di Sistem.")
+                    }
+                    is PosApiResult.Failure -> {
+                        errors.add("SKU $sku: ${lookupResult.message}")
+                    }
+                    PosApiResult.SessionExpired -> {
+                        errors.add("Sesi login berakhir. Silakan login kembali.")
+                        break
+                    }
+                }
+            }
+
+            progressDialog.dismiss()
+            showProcessResultDialog(
+                title = getString(R.string.product_excel_bulk_update),
+                successCount = successCount,
+                failedCount = rows.size - successCount,
+                errors = errors
+            )
+            resetSavedListPosition()
+            loadProducts(1, initial = true)
+        }
+    }
+
+    private fun showProcessResultDialog(
+        title: String,
+        successCount: Int,
+        failedCount: Int,
+        errors: List<String>
+    ) {
+        var message = getString(R.string.product_excel_result_summary, successCount, failedCount)
+        if (errors.isNotEmpty()) {
+            val previewErrors = errors.take(10).joinToString("\n• ", prefix = "• ")
+            val moreCount = errors.size - 10
+            val fullErrorText = if (moreCount > 0) "$previewErrors\n• ...dan $moreCount kendala lainnya" else previewErrors
+            message += getString(R.string.product_excel_result_errors, fullErrorText)
+        }
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(title)
+            .setMessage(message)
+            .setPositiveButton(R.string.ok, null)
+            .show()
+    }
+
+    private fun showExcelProgressDialog(
+        initialTitle: String,
+        initialMessage: String
+    ): Pair<AlertDialog, (String) -> Unit> {
+        val progressBar = ProgressBar(requireContext()).apply {
+            isIndeterminate = true
+            setPadding(0, 36, 0, 24)
+        }
+        val textView = TextView(requireContext()).apply {
+            text = initialMessage
+            textSize = 14f
+            gravity = Gravity.CENTER_HORIZONTAL
+            setPadding(48, 0, 48, 36)
+        }
+        val layout = LinearLayout(requireContext()).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_HORIZONTAL
+            addView(progressBar)
+            addView(textView)
+        }
+        val dialog = MaterialAlertDialogBuilder(requireContext())
+            .setTitle(initialTitle)
+            .setView(layout)
+            .setCancelable(false)
+            .create()
+        dialog.show()
+
+        val updateText: (String) -> Unit = { msg ->
+            if (isAdded) {
+                viewLifecycleOwner.lifecycleScope.launch(Dispatchers.Main) {
+                    textView.text = msg
+                }
+            }
+        }
+        return Pair(dialog, updateText)
     }
 
     private fun showFilterDialog() {
@@ -335,18 +766,6 @@ class ProductInfoFragment : Fragment() {
             .commit()
     }
 
-    private fun openSupplierOrders() {
-        if (configStore.getAccessToken().isNullOrBlank()) {
-            Toast.makeText(requireContext(), R.string.pos_login_required, Toast.LENGTH_LONG).show()
-            return
-        }
-        captureState()
-        parentFragmentManager.beginTransaction()
-            .replace(R.id.fragment_container, SupplierOrdersFragment())
-            .addToBackStack("supplier_orders")
-            .commit()
-    }
-
     private fun applyCurrentSort() {
         val sortedProducts = ProductInfoSort.apply(
             ProductInfoFilter.apply(products, selectedFilter),
@@ -443,7 +862,7 @@ class ProductInfoFragment : Fragment() {
         sortButton.isEnabled = !loading
         filterButton.isEnabled = !loading
         addButton.isEnabled = !loading
-        supplierOrdersButton.isEnabled = !loading
+        excelButton.isEnabled = !loading
     }
 
     private fun totalPages(): Int = if (totalProducts == 0) {

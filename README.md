@@ -1,68 +1,72 @@
-#!/bin/sh
+# Lithia Label Printer
 
-# Lithia Label Printer - Build Instructions
-# ========================================
+Aplikasi Android untuk toko yang memakai **Lithia POS**. Aplikasi ini mencetak label barang ke printer thermal **XPrinter** (Bluetooth Classic, protokol **TSPL**, 203/300 DPI) dan mengelola data barang, stok, serta pesanan supplier di Lithia POS langsung dari tablet.
 
-# REQUIRED:
-# 1. Android Studio (Ladybug or newer) OR Android SDK + Java 17
-# 2. Android SDK Platform 34
-# 3. Android SDK Build-Tools 34.0.0
+> Nama repo dan package (`com.niimbot.printagent`) berasal dari versi awal yang memakai printer Niimbot. Package ID sengaja **tidak diubah** agar pembaruan otomatis dan data aplikasi yang sudah terpasang tetap berjalan. Lihat [Catatan penamaan](#catatan-penamaan).
 
-## Option A: Build with Android Studio (RECOMMENDED)
-# 1. Open project: File → Open → select niimbot-print-agent folder
-# 2. Wait for Gradle sync (downloads dependencies, ~2-5 min)
-# 3. Build → Build Bundle(s)/APK(s) → Build APK(s)
-# 4. APK located at: app/build/outputs/apk/debug/app-debug.apk
+## Fitur utama
 
-## Option B: Build with command line
-# 1. Set ANDROID_HOME:
-#    export ANDROID_HOME=$HOME/Android/Sdk
-# 2. Set local.properties:
-#    echo "sdk.dir=$ANDROID_HOME" > local.properties
-# 3. Build:
-#    ./gradlew assembleDebug
-# 4. APK: app/build/outputs/apk/debug/app-debug.apk
+| Menu | Fungsi |
+|---|---|
+| **Dasbor** | Statistik barang POS (total barang, total stok, stok menipis, stok habis) beserta daftar barang yang perlu ditambah. Pintasan ke Pesanan Supplier dan Log Aktivitas. |
+| **Printer** | Hubungkan XPrinter yang sudah di-pair, pilih DPI, uji cetak, antrean cetak, label peringatan pembeli (unboxing & review Shopee), cetak resi dari PDF. |
+| **Buat Label** | Form label barang dengan pratinjau langsung, SKU otomatis atau pindai SKU, kode harga beli tersandi, 4 ukuran label (50×30, 50×20, 40×30, 30×20 mm), desain Barcode (Code128) atau QR Code. Tombol **Perbarui Sistem & cetak** menyimpan barang dan stok ke POS lalu mencetak label. |
+| **Info Barang** | Daftar barang POS dengan filter, pencarian, dan halaman. Detail dan galeri foto, ubah barang beserta foto kamera, cetak ulang label, impor/ekspor Excel (.xlsx). |
+| **Pengaturan** | Login Lithia POS, port server lokal, pembaruan aplikasi. |
 
-## INSTALL TO TABLET:
-# 1. Enable Developer Options on tablet
-#    Settings → About → tap "Build Number" 7x
-# 2. Enable USB Debugging
-#    Settings → Developer Options → USB Debugging ON
-# 3. Connect tablet via USB
-# 4. Install:
-#    adb install app/build/outputs/apk/debug/app-debug.apk
+Layar tambahan: **Pesanan Supplier** (status `pending` → `dipesan` → `diterima` / `dibatalkan`), **Log Aktivitas** POS, dan **Riwayat** cetak lokal.
 
-## FIRST RUN:
-# 1. Open app → Settings tab
-# 2. Pair the XPrinter from Android Bluetooth settings
-# 3. Go to Printer tab → Scan Devices
-# 4. Select the XPrinter and its TSPL DPI (203 or 300)
-# 5. Tap Test Print to verify
-# 6. Note the server port (default 8080)
+Fitur di latar belakang:
+- **Server HTTP lokal** (port default 8080) untuk menerima perintah cetak dari sistem lain.
+- **Foreground service** yang memproses antrean cetak.
+- **Auto-start** saat tablet menyala.
+- **Pembaruan mandiri** dari `update.lithiaproject.site` dengan verifikasi SHA-256 dan sertifikat APK.
 
+## Build cepat
 
-## Lithia POS login
+Kebutuhan: Android Studio (Ladybug atau lebih baru) atau Android SDK 34 + Java 17.
 
-POS-backed product operations require login in **Settings > Lithia POS** with POS username and password. App sends credentials only to `POST /api/auth/login`, stores returned access token encrypted with Android Keystore AES-GCM, and never stores password. Session identity comes from `GET /api/auth/me`; logout or a 401 confirmed by that identity endpoint clears the local session.
+```bash
+echo "sdk.dir=$ANDROID_HOME" > local.properties
+./gradlew assembleDebug        # APK: app/build/outputs/apk/debug/app-debug.apk
+./gradlew testDebugUnitTest    # unit test
+adb install app/build/outputs/apk/debug/app-debug.apk
+```
 
-Local `POST /print` and BLE background printing remain available without Lithia POS login.
+Minimal Android 7.0 (API 24). Perangkat harus punya Bluetooth.
 
-## CLOUD POS INTEGRATION:
-# The app exposes REST API:
-#   POST http://<tablet-ip>:8080/print
-#   Body: multipart/form-data
-#     - file: label.png (optional, raw bitmap)
-#     - OR JSON fields: nama, hargaJual, sku, stok, satuan, qty
-#
-#   GET http://<tablet-ip>:8080/health  → health check
-#   GET http://<tablet-ip>:8080/status  → full status
-#   POST http://<tablet-ip>:8080/test-print
+## Login Lithia POS
 
-# For LAN-only (same WiFi): use tablet IP directly
-# For cloud access: use Tailscale app on tablet (get tailnet IP)
+Fitur yang memakai data POS butuh login di **Pengaturan > Lithia POS**. Username dan password hanya dikirim ke `POST /api/auth/login`. Token akses disimpan terenkripsi (Android Keystore AES-GCM), dan password tidak disimpan. Identitas sesi diambil dari `GET /api/auth/me`. Sesi lokal dihapus saat logout, atau saat `/api/auth/me` mengonfirmasi respons 401.
 
-## TROUBLESHOOTING:
-# - "App won't start" → check logcat: adb logcat -s PrintService
-# - "No devices found" → ensure printer is ON, nearby, Bluetooth ON
-# - "Print failed" → check paper, cover closed, printer battery
-# - "Port already in use" → change port in Settings tab
+Cetak lokal (`POST /print`, uji cetak, antrean di latar belakang) tetap berjalan tanpa login POS.
+
+## API lokal
+
+```
+GET  http://<ip-tablet>:8080/health
+GET  http://<ip-tablet>:8080/status
+POST http://<ip-tablet>:8080/print        # JSON: nama, hargaJual, sku (wajib), hargaBeli, stok, satuan, qty, labelDesign, tanggalMasuk
+GET  http://<ip-tablet>:8080/jobs[?status=pending|printing|failed|done]
+GET  http://<ip-tablet>:8080/jobs/{id}
+POST http://<ip-tablet>:8080/test-print
+```
+
+Contoh lengkap ada di [PANDUAN.md](PANDUAN.md#6-api-lokal-integrasi-sistem-lain).
+
+## Dokumentasi
+
+- [PANDUAN.md](PANDUAN.md): panduan lengkap instalasi, konfigurasi, penggunaan, dan troubleshooting.
+- [docs/self-hosted-updates.md](docs/self-hosted-updates.md): format manifest pembaruan aplikasi.
+- [DESIGN_PROMPT.md](DESIGN_PROMPT.md): spesifikasi layar dan prompt desain UI.
+- [docs/protocol-v4.md](docs/protocol-v4.md): arsip protokol Niimbot (sudah tidak dipakai aplikasi).
+
+## Catatan penamaan
+
+Beberapa identifier internal masih memakai nama `niimbot` dan **sengaja dipertahankan**:
+
+| Identifier | Alasan |
+|---|---|
+| `applicationId` / package `com.niimbot.printagent` | Kalau diganti, Android menganggapnya aplikasi lain. Pembaruan mandiri akan menolak APK baru, dan data aplikasi lama tidak ikut pindah. |
+| Database `niimbot_print_agent.db` | Mengganti nama berarti antrean dan riwayat cetak lama hilang. |
+| SharedPreferences `niimbot_pos_integration` dan alias Keystore `niimbot_pos_access_token` | Mengganti nama berarti semua pengguna harus login ulang ke POS. |

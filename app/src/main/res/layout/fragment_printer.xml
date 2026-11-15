@@ -221,21 +221,39 @@
                     </com.google.android.material.card.MaterialCardView>
                 </LinearLayout>
 
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btn_forget_printer"
-                    style="@style/Widget.LithiaLabelPrinter.Button.Outlined"
-                    android:layout_width="wrap_content"
-                    android:layout_height="44dp"
-                    android:layout_gravity="end"
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
                     android:layout_marginTop="10dp"
-                    android:icon="@drawable/ic_delete"
-                    android:text="@string/forget_printer"
-                    android:textColor="@color/error"
-                    android:visibility="gone"
-                    app:cornerRadius="12dp"
-                    app:iconGravity="textStart"
-                    app:iconTint="@color/error"
-                    app:strokeColor="@color/error" />
+                    android:gravity="end"
+                    android:orientation="horizontal">
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btn_reconnect_printer"
+                        style="@style/Widget.LithiaLabelPrinter.Button.Outlined"
+                        android:layout_width="wrap_content"
+                        android:layout_height="44dp"
+                        android:layout_marginEnd="8dp"
+                        app:icon="@drawable/ic_refresh"
+                        android:text="@string/reconnect_printer"
+                        android:visibility="gone"
+                        app:cornerRadius="12dp"
+                        app:iconGravity="textStart" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btn_forget_printer"
+                        style="@style/Widget.LithiaLabelPrinter.Button.Outlined"
+                        android:layout_width="wrap_content"
+                        android:layout_height="44dp"
+                        app:icon="@drawable/ic_delete"
+                        android:text="@string/forget_printer"
+                        android:textColor="@color/error"
+                        android:visibility="gone"
+                        app:cornerRadius="12dp"
+                        app:iconGravity="textStart"
+                        app:iconTint="@color/error"
+                        app:strokeColor="@color/error" />
+                </LinearLayout>
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 

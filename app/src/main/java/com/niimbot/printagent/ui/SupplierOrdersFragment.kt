@@ -1,18 +1,14 @@
 package com.niimbot.printagent.ui
 
-import android.content.DialogInterface
 import android.content.res.ColorStateList
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.ArrayAdapter
-import android.widget.AutoCompleteTextView
 import android.widget.EditText
 import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
-import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.widget.TooltipCompat
 import androidx.core.content.ContextCompat
 import androidx.core.widget.doAfterTextChanged
@@ -25,13 +21,11 @@ import androidx.recyclerview.widget.RecyclerView
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
-import com.google.android.material.textfield.TextInputLayout
 import com.niimbot.printagent.R
 import com.niimbot.printagent.pos.IntegrationConfigStore
 import com.niimbot.printagent.pos.PosApiClient
 import com.niimbot.printagent.pos.PosApiResult
 import com.niimbot.printagent.pos.PosSupplierOrder
-import com.niimbot.printagent.pos.PosSupplierOrderInput
 import com.niimbot.printagent.pos.PosSupplierOrderRules
 import com.niimbot.printagent.pos.PosSupplierOrderStatus
 import dagger.hilt.android.AndroidEntryPoint
@@ -78,7 +72,7 @@ class SupplierOrdersFragment : Fragment() {
         retryButton = view.findViewById(R.id.btn_retry_supplier_orders)
 
         adapter = SupplierOrderAdapter(
-            onEdit = ::loadOrderForEdit,
+            onEdit = { openOrderForm(it) },
             onDelete = ::confirmDelete
         )
         recyclerView.layoutManager = LinearLayoutManager(requireContext())
@@ -87,7 +81,7 @@ class SupplierOrdersFragment : Fragment() {
         view.findViewById<View>(R.id.btn_supplier_orders_back).setOnClickListener {
             parentFragmentManager.popBackStack()
         }
-        addButton.setOnClickListener { showOrderForm(null) }
+        addButton.setOnClickListener { openOrderForm(null) }
         TooltipCompat.setTooltipText(addButton, getString(R.string.supplier_order_add))
         retryButton.setOnClickListener { loadOrders(initial = true) }
         swipeRefresh.setOnRefreshListener { loadOrders(initial = false) }
@@ -158,136 +152,11 @@ class SupplierOrdersFragment : Fragment() {
         }
     }
 
-    private fun loadOrderForEdit(order: PosSupplierOrder) {
-        val token = configStore.getAccessToken() ?: return showError(getString(R.string.pos_login_required))
-        requestJob?.cancel()
-        setLoading(true, initial = false)
-        requestJob = viewLifecycleOwner.lifecycleScope.launch {
-            when (
-                val result = posApiClient.getSupplierOrder(
-                    configStore.getBaseUrl(),
-                    token,
-                    order.id
-                )
-            ) {
-                is PosApiResult.Success -> showOrderForm(result.value)
-                PosApiResult.NotFound -> {
-                    Toast.makeText(requireContext(), R.string.supplier_order_not_found, Toast.LENGTH_LONG).show()
-                    loadOrders(initial = false)
-                }
-                PosApiResult.SessionExpired -> handleExpiredSession()
-                is PosApiResult.Failure -> Toast.makeText(
-                    requireContext(),
-                    result.message,
-                    Toast.LENGTH_LONG
-                ).show()
-            }
-            setLoading(false, initial = false)
-        }
-    }
-
-    private fun showOrderForm(order: PosSupplierOrder?) {
-        val form = layoutInflater.inflate(R.layout.dialog_supplier_order, null)
-        val nameLayout = form.findViewById<TextInputLayout>(R.id.layout_supplier_order_name)
-        val quantityLayout = form.findViewById<TextInputLayout>(R.id.layout_supplier_order_quantity)
-        val statusLayout = form.findViewById<TextInputLayout>(R.id.layout_supplier_order_status)
-        val nameInput = form.findViewById<EditText>(R.id.et_supplier_order_name)
-        val quantityInput = form.findViewById<EditText>(R.id.et_supplier_order_quantity)
-        val statusInput = form.findViewById<AutoCompleteTextView>(R.id.act_supplier_order_status)
-        val statusOptions = PosSupplierOrderStatus.entries
-        val statusLabels = statusOptions.map(::statusLabel)
-        statusInput.setAdapter(ArrayAdapter(requireContext(), android.R.layout.simple_list_item_1, statusLabels))
-
-        val selectedStatus = order?.let { PosSupplierOrderStatus.fromApi(it.status) }
-            ?: PosSupplierOrderStatus.PENDING
-        nameInput.setText(order?.namaBarang.orEmpty())
-        quantityInput.setText(order?.jumlahBarang?.toString().orEmpty())
-        statusInput.setText(statusLabel(selectedStatus), false)
-
-        val dialog = MaterialAlertDialogBuilder(requireContext())
-            .setTitle(if (order == null) R.string.supplier_order_add_title else R.string.supplier_order_edit_title)
-            .setView(form)
-            .setNegativeButton(R.string.cancel, null)
-            .setPositiveButton(R.string.supplier_order_save, null)
-            .create()
-        dialog.setOnShowListener {
-            dialog.getButton(DialogInterface.BUTTON_POSITIVE).setOnClickListener {
-                nameLayout.error = null
-                quantityLayout.error = null
-                statusLayout.error = null
-                val rawName = nameInput.text.toString()
-                val name = PosSupplierOrderRules.normalizeName(rawName)
-                val quantity = PosSupplierOrderRules.parsePositiveQuantity(quantityInput.text.toString())
-                val statusIndex = statusLabels.indexOf(statusInput.text.toString())
-                val status = statusOptions.getOrNull(statusIndex)?.apiValue
-                if (name == null) {
-                    nameLayout.error = getString(
-                        if (rawName.trim().isEmpty()) R.string.supplier_order_name_required
-                        else R.string.supplier_order_name_too_long
-                    )
-                }
-                if (quantity == null) {
-                    quantityLayout.error = getString(R.string.supplier_order_quantity_invalid)
-                }
-                if (status == null) {
-                    statusLayout.error = getString(R.string.supplier_order_status_invalid)
-                }
-                if (name == null || quantity == null || status == null) return@setOnClickListener
-                saveOrder(dialog, order, PosSupplierOrderInput(name, quantity, status))
-            }
-        }
-        dialog.showWithBoxedButtons()
-    }
-
-    private fun saveOrder(
-        dialog: AlertDialog,
-        order: PosSupplierOrder?,
-        input: PosSupplierOrderInput
-    ) {
-        val token = configStore.getAccessToken()
-        if (token.isNullOrBlank()) {
-            dialog.dismiss()
-            handleExpiredSession()
-            return
-        }
-        val saveButton = dialog.getButton(DialogInterface.BUTTON_POSITIVE)
-        val cancelButton = dialog.getButton(DialogInterface.BUTTON_NEGATIVE)
-        saveButton.isEnabled = false
-        cancelButton.isEnabled = false
-        requestJob?.cancel()
-        requestJob = viewLifecycleOwner.lifecycleScope.launch {
-            val result = if (order == null) {
-                posApiClient.createSupplierOrder(configStore.getBaseUrl(), token, input)
-            } else {
-                posApiClient.updateSupplierOrder(configStore.getBaseUrl(), token, order.id, input)
-            }
-            when (result) {
-                is PosApiResult.Success -> {
-                    dialog.dismiss()
-                    Toast.makeText(
-                        requireContext(),
-                        if (order == null) R.string.supplier_order_create_success
-                        else R.string.supplier_order_update_success,
-                        Toast.LENGTH_SHORT
-                    ).show()
-                    loadOrders(initial = false)
-                }
-                PosApiResult.NotFound -> {
-                    dialog.dismiss()
-                    Toast.makeText(requireContext(), R.string.supplier_order_not_found, Toast.LENGTH_LONG).show()
-                    loadOrders(initial = false)
-                }
-                PosApiResult.SessionExpired -> {
-                    dialog.dismiss()
-                    handleExpiredSession()
-                }
-                is PosApiResult.Failure -> {
-                    saveButton.isEnabled = true
-                    cancelButton.isEnabled = true
-                    Toast.makeText(requireContext(), result.message, Toast.LENGTH_LONG).show()
-                }
-            }
-        }
+    private fun openOrderForm(order: PosSupplierOrder?) {
+        parentFragmentManager.beginTransaction()
+            .replace(R.id.fragment_container, SupplierOrderEditFragment.newInstance(order?.id))
+            .addToBackStack("supplier_order_form")
+            .commit()
     }
 
     private fun confirmDelete(order: PosSupplierOrder) {
@@ -338,15 +207,6 @@ class SupplierOrdersFragment : Fragment() {
         configStore.clearSession()
         showError(getString(R.string.pos_session_expired))
     }
-
-    private fun statusLabel(status: PosSupplierOrderStatus): String = getString(
-        when (status) {
-            PosSupplierOrderStatus.PENDING -> R.string.supplier_order_status_pending
-            PosSupplierOrderStatus.ORDERED -> R.string.supplier_order_status_ordered
-            PosSupplierOrderStatus.RECEIVED -> R.string.supplier_order_status_received
-            PosSupplierOrderStatus.CANCELLED -> R.string.supplier_order_status_cancelled
-        }
-    )
 }
 
 private class SupplierOrderAdapter(

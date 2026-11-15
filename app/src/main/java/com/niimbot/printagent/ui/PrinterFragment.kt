@@ -29,6 +29,7 @@ import com.niimbot.printagent.data.AppDatabase
 import com.niimbot.printagent.data.PrintJob
 import com.niimbot.printagent.data.PrintStatus
 import com.niimbot.printagent.data.PrinterConfig
+import com.niimbot.printagent.data.pruneHistory
 import com.niimbot.printagent.label.BuyerNoticeLabelGenerator
 import com.niimbot.printagent.label.ShippingLabelPdf
 import com.niimbot.printagent.label.ShippingLabelPdfDocument
@@ -59,6 +60,8 @@ class PrinterFragment : Fragment() {
     private var tvDiscoveredLabel: TextView? = null
     private var deviceAdapter: DeviceAdapter? = null
     private var btnForgetPrinter: Button? = null
+    private var btnReconnectPrinter: Button? = null
+    private var savedPrinter: PrinterConfig? = null
     private var rvPrintQueue: RecyclerView? = null
     private var tvPrintQueueEmpty: TextView? = null
     private var printQueueAdapter: JobAdapter? = null
@@ -100,6 +103,7 @@ class PrinterFragment : Fragment() {
         rvDevices = view.findViewById(R.id.rv_devices)
         tvDiscoveredLabel = view.findViewById(R.id.tv_discovered_label)
         btnForgetPrinter = view.findViewById(R.id.btn_forget_printer)
+        btnReconnectPrinter = view.findViewById(R.id.btn_reconnect_printer)
         rvPrintQueue = view.findViewById(R.id.rv_printer_queue)
         tvPrintQueueEmpty = view.findViewById(R.id.tv_printer_queue_empty)
         printerTypeDropdown = view.findViewById(R.id.dropdown_printer_type)
@@ -171,7 +175,7 @@ class PrinterFragment : Fragment() {
                     newStatus = PrintStatus.CANCELLED,
                     error = null,
                     updatedAt = Date()
-                )
+                ).also { database.printJobDao().pruneHistory() }
             }
             val message = if (changed == 1) {
                 R.string.job_cancel_success
@@ -184,11 +188,13 @@ class PrinterFragment : Fragment() {
 
     private fun observePrinterConfig() {
         database.printerConfigDao().getConfig().observe(viewLifecycleOwner) { config ->
+            savedPrinter = config?.takeIf { it.printerType == TYPE_XPRINTER }
             if (config == null) {
                 tvPrinterName?.setText(R.string.printer_not_paired)
                 tvPrinterMac?.text = "—"
                 tvPrinterModel?.text = "—"
                 btnForgetPrinter?.visibility = View.GONE
+                btnReconnectPrinter?.visibility = View.GONE
                 return@observe
             }
             if (config.printerType != TYPE_XPRINTER) {
@@ -230,6 +236,12 @@ class PrinterFragment : Fragment() {
             else -> getString(R.string.printer_disconnected)
         }
         btnTestPrint?.isEnabled = state == connectedState
+        // Reconnecting is manual only: show the button while a saved printer is not connected.
+        btnReconnectPrinter?.visibility =
+            if (savedPrinter?.macAddress != null && state != connectedState) View.VISIBLE else View.GONE
+        btnReconnectPrinter?.isEnabled = state != connectingState
+        // Forgetting mid-connect would let the pending connect finish on the forgotten printer.
+        btnForgetPrinter?.isEnabled = state != connectingState
         // This button opens a preview first, so keep the preview available even while disconnected.
         btnBuyerNotice?.isEnabled = true
         btnPrintPdf?.isEnabled = true
@@ -250,6 +262,7 @@ class PrinterFragment : Fragment() {
         btnBuyerNotice?.setOnClickListener { showBuyerNoticePreview() }
         btnPrintPdf?.setOnClickListener { openPdfLauncher.launch(arrayOf("application/pdf")) }
         btnForgetPrinter?.setOnClickListener { forgetPrinter() }
+        btnReconnectPrinter?.setOnClickListener { reconnectSavedPrinter() }
     }
 
     private fun preparePdfPreview(uri: Uri) {
@@ -434,6 +447,26 @@ class PrinterFragment : Fragment() {
                 getString(R.string.printer_pair_failed, error ?: getString(R.string.unknown_error))
             }
             Toast.makeText(requireContext(), message, Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private fun reconnectSavedPrinter() {
+        val printer = savedPrinter ?: return
+        val mac = printer.macAddress ?: return
+        btnReconnectPrinter?.isEnabled = false
+        xPrinterManager.connect(mac) { success, error ->
+            activity?.runOnUiThread {
+                if (!isAdded) return@runOnUiThread
+                updateConnectionUi()
+                // Ignore the result if the printer was forgotten or replaced meanwhile.
+                if (savedPrinter?.macAddress != mac) return@runOnUiThread
+                val message = if (success) {
+                    getString(R.string.printer_pair_success, printer.name)
+                } else {
+                    getString(R.string.printer_pair_failed, error ?: getString(R.string.unknown_error))
+                }
+                Toast.makeText(requireContext(), message, Toast.LENGTH_LONG).show()
+            }
         }
     }
 

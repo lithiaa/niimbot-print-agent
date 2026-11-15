@@ -58,8 +58,13 @@ interface PrintJobDao {
     @Query("SELECT COUNT(*) FROM print_jobs WHERE status = :status")
     suspend fun countByStatus(status: PrintStatus): Int
 
-    @Query("UPDATE print_jobs SET status = :status, errorMessage = :error, updatedAt = CURRENT_TIMESTAMP WHERE id = :id")
-    suspend fun updateStatus(id: Long, status: PrintStatus, error: String?): Int
+    @Query("UPDATE print_jobs SET status = :status, errorMessage = :error, updatedAt = :updatedAt WHERE id = :id")
+    suspend fun updateStatus(
+        id: Long,
+        status: PrintStatus,
+        error: String?,
+        updatedAt: Date = Date()
+    ): Int
 
     @Query(
         """UPDATE print_jobs
@@ -74,6 +79,29 @@ interface PrintJobDao {
         updatedAt: Date
     ): Int
 
-    @Query("UPDATE print_jobs SET retryCount = retryCount + 1, updatedAt = CURRENT_TIMESTAMP WHERE id = :id")
-    suspend fun incrementRetry(id: Long): Int
+    @Query("UPDATE print_jobs SET retryCount = retryCount + 1, updatedAt = :updatedAt WHERE id = :id")
+    suspend fun incrementRetry(id: Long, updatedAt: Date = Date()): Int
+
+    /**
+     * Keeps only the [keep] most recent jobs. Jobs that are still waiting or printing are never
+     * removed, so a long queue is not lost; they still count toward the [keep] newest rows.
+     */
+    @Query(
+        """DELETE FROM print_jobs
+            WHERE status NOT IN (:activeStatuses)
+            AND id NOT IN (SELECT id FROM print_jobs ORDER BY id DESC LIMIT :keep)"""
+    )
+    suspend fun deleteFinishedBeyondLatest(
+        keep: Int = PrintQueueRules.MAX_STORED_JOBS,
+        activeStatuses: List<PrintStatus> = PrintQueueRules.ACTIVE_STATUSES
+    ): Int
+
+    @Query("DELETE FROM print_logs WHERE printJobId NOT IN (SELECT id FROM print_jobs)")
+    suspend fun deleteOrphanLogs(): Int
+}
+
+/** Trims the job history to the latest [PrintQueueRules.MAX_STORED_JOBS] rows and their logs. */
+suspend fun PrintJobDao.pruneHistory() {
+    deleteFinishedBeyondLatest()
+    deleteOrphanLogs()
 }

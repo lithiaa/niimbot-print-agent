@@ -1,3 +1,7 @@
+> **ARSIP — tidak dipakai lagi.** Lithia Label Printer sekarang mencetak ke printer
+> **XPrinter** lewat Bluetooth Classic + **TSPL** (lihat `ble/XPrinterBluetoothManager.kt`).
+> Dokumen ini disimpan sebagai referensi protokol Niimbot dari versi awal aplikasi.
+
 # Niimbot Protocol V4 (D11 / B1 / B1 Pro / B21 line)
 
 Reverse-engineered and validated in the lab on the **Niimbot B1 Pro** and the

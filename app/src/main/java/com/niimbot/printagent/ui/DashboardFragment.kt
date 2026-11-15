@@ -8,6 +8,8 @@ import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.TextView
+import android.widget.Toast
+import androidx.appcompat.widget.TooltipCompat
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
@@ -85,6 +87,20 @@ class DashboardFragment : Fragment() {
         swipeRefresh.setColorSchemeResources(R.color.primary)
         swipeRefresh.setOnRefreshListener(::loadStatistics)
         retryButton.setOnClickListener { loadStatistics() }
+
+        val supplierOrdersButton = view.findViewById<View>(R.id.btn_supplier_orders)
+        TooltipCompat.setTooltipText(supplierOrdersButton, getString(R.string.supplier_orders_open))
+        supplierOrdersButton.setOnClickListener {
+            if (configStore.getAccessToken().isNullOrBlank()) {
+                Toast.makeText(requireContext(), R.string.pos_login_required, Toast.LENGTH_LONG).show()
+                return@setOnClickListener
+            }
+            parentFragmentManager.beginTransaction()
+                .setReorderingAllowed(true)
+                .replace(R.id.fragment_container, SupplierOrdersFragment())
+                .addToBackStack("supplier_orders")
+                .commit()
+        }
 
         observePrinterStatus()
         loadStatistics()

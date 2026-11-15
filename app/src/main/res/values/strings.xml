@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Lithia Label Printer</string>
     
@@ -11,7 +11,7 @@
     <string name="printer_status">Status Printer</string>
     <string name="printer_status_uppercase">STATUS PRINTER</string>
     <string name="dashboard_pos_statistics">Statistik Barang POS</string>
-    <string name="dashboard_statistics_loading">Memuat statistik terbaru…</string>
+    <string name="dashboard_statistics_loading">Memuat statistik terbaruâ€¦</string>
     <string name="dashboard_statistics_updated">Diperbarui pukul %1$s</string>
     <string name="dashboard_statistics_not_found">Statistik barang belum tersedia.</string>
     <string name="dashboard_statistics_retry">Coba lagi</string>
@@ -80,8 +80,8 @@
     <string name="product_brand">Merek</string>
     <string name="product_supplier">Supplier</string>
     <string name="product_prices">Harga</string>
-    <string name="product_detail_price_value">Modal Rp %1$s · Jual Rp %2$s · Kode %3$s</string>
-    <string name="product_detail_price_masked">Modal •••••• · Jual Rp %1$s · Kode ••••</string>
+    <string name="product_detail_price_value">Modal Rp %1$s Â· Jual Rp %2$s Â· Kode %3$s</string>
+    <string name="product_detail_price_masked">Modal â€¢â€¢â€¢â€¢â€¢â€¢ Â· Jual Rp %1$s Â· Kode â€¢â€¢â€¢â€¢</string>
     <string name="product_cost_show">Tampilkan harga modal</string>
     <string name="product_cost_hide">Sembunyikan harga modal</string>
     <string name="product_min_stock">Stok minimum</string>
@@ -101,7 +101,7 @@
     <string name="product_stock_out_updated">Stok barang berhasil dikurangi.</string>
     <string name="product_delete">Hapus Barang</string>
     <string name="product_delete_title">Hapus barang?</string>
-    <string name="product_delete_message">Untuk menghapus “%2$s”, ketik ulang SKU %1$s. Tindakan ini tidak dapat dibatalkan.</string>
+    <string name="product_delete_message">Untuk menghapus â€œ%2$sâ€, ketik ulang SKU %1$s. Tindakan ini tidak dapat dibatalkan.</string>
     <string name="product_delete_sku">Ketik ulang SKU</string>
     <string name="product_delete_sku_description">Ketik ulang SKU barang untuk mengonfirmasi penghapusan</string>
     <string name="product_delete_sku_required">SKU wajib diisi.</string>
@@ -121,7 +121,7 @@
     <string name="product_photo_remove_item">Hapus foto ini</string>
     <string name="product_photo_from_gallery_multiple">Pilih beberapa foto dari galeri</string>
     <string name="product_photo_batch_help">Pilih beberapa foto sekaligus dari galeri, atau tambahkan satu per satu dari kamera. Maksimum 5 MiB per foto.</string>
-    <string name="product_photo_batch_loading">Memproses foto yang dipilihâ€¦</string>
+    <string name="product_photo_batch_loading">Memproses foto yang dipilihÃ¢â‚¬Â¦</string>
     <string name="product_photo_some_invalid">%1$d foto ditambahkan; %2$d foto dilewati karena tidak valid.</string>
     <plurals name="product_photo_selected_count">
         <item quantity="one">%1$d foto siap diunggah.</item>
@@ -167,23 +167,23 @@
     <string name="buyer_notice_button">Peringatan</string>
     <string name="buyer_notice_preview_title">Pratinjau peringatan pembeli</string>
     <string name="buyer_notice_preview_description">Pratinjau label peringatan unboxing dan permohonan review Shopee</string>
-    <string name="buyer_notice_print_details">Ukuran: 50 × 30 mm\nJumlah label: 1</string>
-    <string name="buyer_notice_queue_size">Label 50 × 30 mm</string>
+    <string name="buyer_notice_print_details">Ukuran: 50 Ã— 30 mm\nJumlah label: 1</string>
+    <string name="buyer_notice_queue_size">Label 50 Ã— 30 mm</string>
     <string name="buyer_notice_queue_description">Peringatan unboxing &amp; review Shopee</string>
     <string name="printer_action_help">Uji cetak aktif setelah printer terhubung; preview peringatan selalu tersedia</string>
     <string name="pdf_receipt_title">Cetak Resi PDF</string>
-    <string name="pdf_receipt_description">Pilih PDF resi Shopee format thermal. Semua halaman dicetak pada label 100 × 150 mm.</string>
+    <string name="pdf_receipt_description">Pilih PDF resi Shopee format thermal. Semua halaman dicetak pada label 100 Ã— 150 mm.</string>
     <string name="pdf_receipt_choose">Pilih PDF Resi</string>
     <string name="pdf_receipt_preview_title">Pratinjau resi PDF</string>
     <string name="pdf_receipt_preview_description">Pratinjau halaman pertama resi PDF</string>
-    <string name="pdf_receipt_details">File: %1$s\nHalaman: %2$d\nUkuran cetak: 100 × 150 mm\nSemua halaman akan dicetak.</string>
+    <string name="pdf_receipt_details">File: %1$s\nHalaman: %2$d\nUkuran cetak: 100 Ã— 150 mm\nSemua halaman akan dicetak.</string>
     <string name="pdf_receipt_print">Cetak %1$d Halaman</string>
-    <string name="pdf_receipt_reading">Membaca PDF…</string>
+    <string name="pdf_receipt_reading">Membaca PDFâ€¦</string>
     <string name="pdf_receipt_invalid">PDF tidak dapat dibuka: %1$s</string>
     <string name="pdf_receipt_printer_required">Hubungkan printer sebelum mencetak PDF.</string>
     <string name="pdf_receipt_started">Pencetakan %1$d halaman dimulai.</string>
-    <string name="pdf_receipt_notification_preparing">Menyiapkan PDF resi…</string>
-    <string name="pdf_receipt_notification_progress">Mencetak resi %1$d/%2$d…</string>
+    <string name="pdf_receipt_notification_preparing">Menyiapkan PDF resiâ€¦</string>
+    <string name="pdf_receipt_notification_progress">Mencetak resi %1$d/%2$dâ€¦</string>
     <string name="pdf_receipt_notification_complete">Resi selesai dicetak: %1$d halaman.</string>
     <string name="pdf_receipt_notification_failed">Cetak resi gagal: %1$s</string>
     <string name="discovered_devices">Perangkat Ditemukan</string>
@@ -193,7 +193,7 @@
     <string name="xprinter_pair_in_android_settings">Pasangkan Printer terlebih dahulu melalui Pengaturan Bluetooth Android, lalu muat ulang daftar ini.</string>
     <string name="printer_not_paired">Belum ada printer terpasang</string>
     <string name="printer_connected">Terhubung</string>
-    <string name="printer_connecting">Menghubungkan…</string>
+    <string name="printer_connecting">Menghubungkanâ€¦</string>
     <string name="printer_disconnected">Terputus</string>
     <string name="printer_battery_unavailable">Tidak tersedia</string>
     <string name="printer_pair_success">Terhubung dengan %1$s</string>
@@ -206,7 +206,7 @@
     <string name="no_jobs">Belum ada tugas cetak</string>
     <string name="job_cancel_action">Batalkan</string>
     <string name="job_cancel_title">Batalkan cetak?</string>
-    <string name="job_cancel_message">Label “%1$s” masih menunggu dalam antrean dan belum dikirim ke printer.</string>
+    <string name="job_cancel_message">Label â€œ%1$sâ€ masih menunggu dalam antrean dan belum dikirim ke printer.</string>
     <string name="job_cancel_confirm">Batalkan Cetak</string>
     <string name="job_cancel_success">Antrean cetak berhasil dibatalkan.</string>
     <string name="job_cancel_unavailable">Tugas sudah mulai diproses dan tidak dapat dibatalkan.</string>
@@ -222,13 +222,13 @@
     <string name="app_update_current_version">Versi terpasang: %1$s (%2$d)</string>
     <string name="app_update_current_version_placeholder">Versi terpasang</string>
     <string name="app_update_check">Periksa Pembaruan</string>
-    <string name="app_update_checking">Memeriksa pembaruan…</string>
+    <string name="app_update_checking">Memeriksa pembaruanâ€¦</string>
     <string name="app_update_check_in_progress">Pemeriksaan atau download sedang berjalan.</string>
     <string name="app_update_up_to_date">Aplikasi sudah menggunakan versi terbaru.</string>
     <string name="app_update_no_release">Belum ada rilis pembaruan yang diterbitkan.</string>
     <string name="app_update_available_title">Pembaruan tersedia</string>
     <string name="app_update_required_title">Pembaruan wajib</string>
-    <string name="app_update_available_message">Versi %1$s → %2$s\n\nCatatan rilis:\n%3$s</string>
+    <string name="app_update_available_message">Versi %1$s â†’ %2$s\n\nCatatan rilis:\n%3$s</string>
     <string name="app_update_no_release_notes">Tidak ada catatan rilis.</string>
     <string name="app_update_download">Download dan Update</string>
     <string name="app_update_later">Nanti</string>
@@ -251,14 +251,10 @@
     <string name="server_config">Konfigurasi Server</string>
     <string name="server_port">Port Server</string>
     <string name="save_port">Simpan Port</string>
-    <string name="tunnel_config">Konfigurasi Akses Jarak Jauh</string>
-    <string name="tunnel_url">URL Akses Jarak Jauh</string>
-    <string name="tailscale_enabled">Gunakan Tailscale</string>
-    <string name="lan_only">Hanya LAN</string>
-    <string name="save_tunnel">Simpan Akses</string>
     <string name="label_preview">Pratinjau Label</string>
     <string name="generate_preview">Buat Pratinjau</string>
     <string name="forget_printer">Lepaskan Printer</string>
+    <string name="reconnect_printer">Hubungkan Ulang</string>
 
     <!-- Buat Label -->
     <string name="create_label_nav">Label</string>
@@ -369,7 +365,7 @@
     <string name="supplier_order_edit_title">Edit Pesanan</string>
     <string name="supplier_order_delete">Hapus</string>
     <string name="supplier_order_delete_title">Hapus pesanan?</string>
-    <string name="supplier_order_delete_message">Pesanan “%1$s” akan dihapus dari daftar. Tindakan ini tidak dapat dibatalkan.</string>
+    <string name="supplier_order_delete_message">Pesanan â€œ%1$sâ€ akan dihapus dari daftar. Tindakan ini tidak dapat dibatalkan.</string>
     <string name="supplier_order_name">Nama barang</string>
     <string name="supplier_order_quantity">Jumlah barang</string>
     <string name="supplier_order_quantity_value">Jumlah: %1$d</string>
@@ -387,9 +383,9 @@
     <string name="supplier_order_update_success">Pesanan supplier berhasil diperbarui.</string>
     <string name="supplier_order_delete_success">Pesanan supplier berhasil dihapus.</string>
     <string name="supplier_order_not_found">Pesanan supplier tidak ditemukan. Daftar akan dimuat ulang.</string>
-    <string name="activity_log_action_value">%1$s · %2$s</string>
+    <string name="activity_log_action_value">%1$s Â· %2$s</string>
     <string name="activity_log_status_value">HTTP %1$d</string>
-    <string name="activity_log_meta_value">%1$s · %2$s</string>
+    <string name="activity_log_meta_value">%1$s Â· %2$s</string>
     <string name="activity_log_system_user">Sistem</string>
 
     <!-- Server Info -->
@@ -397,4 +393,41 @@
     <string name="ok">OK</string>
     <string name="port_invalid">Port harus bernilai antara 1 dan 65535</string>
     <string name="port_saved">Port tersimpan: %1$d</string>
+    <!-- Excel & Bulk Actions -->
+    <string name="product_excel_actions">Kelola Data Excel</string>
+    <string name="product_excel_title">Kelola Data Barang (Excel)</string>
+    <string name="product_excel_download_template">Unduh Template Excel</string>
+    <string name="product_excel_download_template_desc">Unduh format template Excel untuk tambah dan perbarui barang.</string>
+    <string name="product_excel_export_products">Unduh Data Barang (.xlsx)</string>
+    <string name="product_excel_export_products_desc">Ekspor seluruh data barang dari Sistem ke file Excel.</string>
+    <string name="product_excel_bulk_add">Tambah Barang Massal</string>
+    <string name="product_excel_bulk_add_desc">Tambah banyak barang baru sekaligus dari file Excel.</string>
+    <string name="product_excel_bulk_update">Perbarui Barang Massal</string>
+    <string name="product_excel_bulk_update_desc">Perbarui data barang yang ada berdasarkan SKU dari file Excel.</string>
+    <string name="product_excel_saving">Menyimpan file Excel…</string>
+    <string name="product_excel_save_success">File Excel berhasil disimpan.</string>
+    <string name="product_excel_save_failed">Gagal menyimpan file: %1$s</string>
+    <string name="product_excel_fetching_products">Mengambil data barang (%1$d / %2$d)…</string>
+    <string name="product_excel_reading">Membaca file Excel…</string>
+    <string name="product_excel_empty_file">File tidak berisi data barang yang valid.</string>
+    <string name="product_excel_add_confirm_title">Tambah Barang Massal</string>
+    <string name="product_excel_add_confirm_message">Ditemukan %1$d baris barang baru dari file.
+
+Apakah Anda ingin menambahkan semua barang ini ke Sistem?</string>
+    <string name="product_excel_add_progress">Menambahkan %1$d dari %2$d: %3$s…</string>
+    <string name="product_excel_update_confirm_title">Perbarui Barang Massal</string>
+    <string name="product_excel_update_confirm_message">Ditemukan %1$d baris data pembaruan dari file.
+Data barang akan diperbarui berdasarkan kecocokan SKU.
+
+Lanjutkan pembaruan?</string>
+    <string name="product_excel_update_progress">Memperbarui %1$d dari %2$d: %3$s…</string>
+    <string name="product_excel_result_title">Hasil Proses Excel</string>
+    <string name="product_excel_result_summary">Selesai diproses:
+• Berhasil: %1$d barang
+• Gagal / Dilewati: %2$d barang</string>
+    <string name="product_excel_result_errors">
+
+Catatan kendala:
+%1$s</string>
+    <string name="product_excel_continue">Lanjutkan</string>
 </resources>

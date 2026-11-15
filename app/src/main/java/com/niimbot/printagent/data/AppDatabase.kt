@@ -15,7 +15,7 @@ import com.niimbot.printagent.data.converters.DateConverter
         PrinterConfig::class,
         PrintLog::class
     ],
-    version = 7,
+    version = 8,
     exportSchema = false
 )
 @TypeConverters(DateConverter::class)
@@ -65,6 +65,21 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        /**
+         * Older builds wrote `updatedAt = CURRENT_TIMESTAMP`, which stores UTC text such as
+         * `2026-11-13 08:15:00` in a column that [DateConverter] reads as epoch milliseconds.
+         * Convert those rows back to epoch milliseconds, falling back to `createdAt`.
+         */
+        internal val MIGRATION_7_8 = object : Migration(7, 8) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """UPDATE print_jobs
+                        SET updatedAt = COALESCE(CAST(strftime('%s', updatedAt) AS INTEGER) * 1000, createdAt)
+                        WHERE typeof(updatedAt) = 'text'"""
+                )
+            }
+        }
+
         @Volatile
         private var INSTANCE: AppDatabase? = null
 
@@ -81,7 +96,8 @@ abstract class AppDatabase : RoomDatabase() {
                         MIGRATION_3_4,
                         MIGRATION_4_5,
                         MIGRATION_5_6,
-                        MIGRATION_6_7
+                        MIGRATION_6_7,
+                        MIGRATION_7_8
                     )
                     .fallbackToDestructiveMigration()
                     .build()

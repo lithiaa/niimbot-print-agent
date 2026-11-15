@@ -22,6 +22,7 @@ import com.niimbot.printagent.data.LogAction
 import com.niimbot.printagent.data.PrintJob
 import com.niimbot.printagent.data.PrintLog
 import com.niimbot.printagent.data.PrintStatus
+import com.niimbot.printagent.data.pruneHistory
 import com.niimbot.printagent.label.BuyerNoticeLabelGenerator
 import com.niimbot.printagent.label.LabelGenerator
 import com.niimbot.printagent.label.LabelDesign
@@ -81,19 +82,18 @@ class PrintForegroundService : Service() {
     private val serviceScope = CoroutineScope(Dispatchers.IO)
     private val queueSignal = Channel<Unit>(Channel.CONFLATED)
     private var queueJob: Job? = null
-    private var reconnectJob: Job? = null
     private var pdfPrintJob: Job? = null
 
     private val xPrinterConnectionObserver = androidx.lifecycle.Observer<Int> { state ->
         updateNotification()
         when (state) {
             XPrinterBluetoothManager.STATE_CONNECTED -> {
-                reconnectJob?.cancel()
                 prefs.edit().putLong("last_connected", System.currentTimeMillis()).apply()
+                // Pending jobs wait for a connection; resume the queue as soon as one exists.
                 queueSignal.trySend(Unit)
             }
-            XPrinterBluetoothManager.STATE_CONNECTING -> reconnectJob?.cancel()
-            XPrinterBluetoothManager.STATE_DISCONNECTED -> scheduleReconnect()
+            // No automatic reconnect: the user reconnects from the Printer tab.
+            else -> Unit
         }
     }
 
@@ -126,7 +126,8 @@ class PrintForegroundService : Service() {
             }
         }
 
-        // Auto-connect to saved XPrinter.
+        // Single connection attempt to the saved XPrinter when the service starts.
+        // There is no retry loop; later reconnects happen from the Printer tab.
         val savedMac = prefs.getString("printer_mac", null)
         savedMac?.let { mac ->
             xPrinterManager.connect(mac) { success, error ->
@@ -189,7 +190,6 @@ class PrintForegroundService : Service() {
     override fun onDestroy() {
         queueJob?.cancel()
         queueSignal.close()
-        reconnectJob?.cancel()
         pdfPrintJob?.cancel()
         serviceScope.cancel()
         printServer.stop()
@@ -279,20 +279,6 @@ class PrintForegroundService : Service() {
         }
     }
 
-    private fun scheduleReconnect() {
-        reconnectJob?.cancel()
-        val intervalMs = prefs.getLong("reconnect_interval", 5000L)
-        reconnectJob = serviceScope.launch {
-            delay(intervalMs)
-            val mac = prefs.getString("printer_mac", null)
-            mac?.let { savedMac ->
-                xPrinterManager.connect(savedMac) { success, error ->
-                    Log.i(TAG, "XPrinter reconnect result: $success ${error.orEmpty()}")
-                }
-            }
-        }
-    }
-
     // ─── Print Queue ───────────────────────────────────────────────────────
 
     private suspend fun processQueue() {
@@ -311,10 +297,7 @@ class PrintForegroundService : Service() {
                         error = "Printer tidak terhubung",
                         updatedAt = Date()
                     )
-                    serviceScope.launch {
-                        delay(5000)
-                        queueSignal.trySend(Unit)
-                    }
+                    // Wait for the connection observer to signal the queue instead of polling.
                     break
                 }
 
@@ -375,6 +358,7 @@ class PrintForegroundService : Service() {
                     handlePrintFailure(job)
                 }
 
+                database.printJobDao().pruneHistory()
                 delay(500)
             }
         }
@@ -384,6 +368,7 @@ class PrintForegroundService : Service() {
         database.printJobDao().getByStatusSync(PrintStatus.PRINTING).forEach { job ->
             markPrintFailed(job.id, "Pencetakan terputus; hasil akhirnya tidak diketahui sehingga percobaan ulang otomatis dihentikan")
         }
+        database.printJobDao().pruneHistory()
     }
 
     private suspend fun printViaXPrinterBlocking(
