@@ -57,7 +57,7 @@ Contoh lengkap ada di [PANDUAN.md](PANDUAN.md#6-api-lokal-integrasi-sistem-lain)
 ## Dokumentasi
 
 - [PANDUAN.md](PANDUAN.md): panduan lengkap instalasi, konfigurasi, penggunaan, dan troubleshooting.
-- [docs/self-hosted-updates.md](docs/self-hosted-updates.md): format manifest pembaruan aplikasi.
+- [docs/self-hosted-updates.md](docs/self-hosted-updates.md): format manifest, kunci tanda tangan, dan cara menerbitkan pembaruan (`tools/release/publish-update.sh`).
 - [DESIGN_PROMPT.md](DESIGN_PROMPT.md): spesifikasi layar dan prompt desain UI.
 - [docs/protocol-v4.md](docs/protocol-v4.md): arsip protokol Niimbot (sudah tidak dipakai aplikasi).
 

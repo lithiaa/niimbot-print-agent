@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -5,6 +7,17 @@ plugins {
     id("kotlin-kapt")
     id("org.jetbrains.kotlin.plugin.serialization")
 }
+
+/**
+ * Production signing key, kept outside the repository. Default location:
+ * ~/.lithia-signing/signing.properties (storeFile, storePassword, keyAlias, keyPassword);
+ * override with the LITHIA_SIGNING_PROPERTIES environment variable.
+ */
+val releaseSigning: Properties? = (System.getenv("LITHIA_SIGNING_PROPERTIES")
+    ?: "${System.getProperty("user.home")}/.lithia-signing/signing.properties")
+    .let(::file)
+    .takeIf { it.isFile }
+    ?.let { source -> Properties().apply { source.inputStream().use(::load) } }
 
 android {
     namespace = "com.niimbot.printagent"
@@ -14,18 +27,33 @@ android {
         applicationId = "com.niimbot.printagent"
         minSdk = 24
         targetSdk = 34
-        versionCode = 1
-        versionName = "1.0.0"
+        // Every release published to update.lithiaproject.site needs a higher versionCode.
+        versionCode = 2
+        versionName = "1.1.0"
         multiDexEnabled = true
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    signingConfigs {
+        if (releaseSigning != null) {
+            create("release") {
+                storeFile = file(releaseSigning.getProperty("storeFile"))
+                storePassword = releaseSigning.getProperty("storePassword")
+                keyAlias = releaseSigning.getProperty("keyAlias")
+                keyPassword = releaseSigning.getProperty("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            isMinifyEnabled = true
+            // R8 cannot shrink the embedded Ktor/Netty server without extra rules, and the app is
+            // tested unshrunk; keep release identical to what is tested.
+            isMinifyEnabled = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            // No signingConfig in release for now — sign manually or via CI
+            // Without the key file the release APK stays unsigned and cannot be installed.
+            signingConfig = signingConfigs.findByName("release")
         }
         debug {
             isDebuggable = true
