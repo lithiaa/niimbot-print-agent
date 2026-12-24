@@ -28,8 +28,8 @@
             android:orientation="horizontal">
 
             <FrameLayout
-                android:layout_width="84dp"
-                android:layout_height="84dp"
+                android:layout_width="@dimen/product_list_photo_size"
+                android:layout_height="@dimen/product_list_photo_size"
                 android:layout_marginEnd="12dp"
                 android:background="@drawable/list_icon_container"
                 android:clipToOutline="true">
@@ -121,14 +121,11 @@
                 android:layout_marginStart="8dp"
                 android:contentDescription="@string/product_print_label"
                 android:insetLeft="0dp"
-                android:insetTop="0dp"
                 android:insetRight="0dp"
-                android:insetBottom="0dp"
                 android:minWidth="0dp"
                 android:minHeight="0dp"
                 android:padding="9dp"
                 android:text=""
-                app:cornerRadius="11dp"
                 app:icon="@drawable/ic_printer"
                 app:iconGravity="textStart"
                 app:iconPadding="0dp"

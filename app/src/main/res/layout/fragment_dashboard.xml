@@ -28,26 +28,25 @@
 
                 <com.google.android.material.card.MaterialCardView
                     android:layout_width="match_parent"
-                    android:layout_height="104dp"
+                    android:layout_height="wrap_content"
                     android:layout_marginTop="16dp"
                     app:cardBackgroundColor="@color/surface"
-                    app:cardCornerRadius="18dp"
+                    app:cardCornerRadius="16dp"
                     app:cardElevation="0dp"
                     app:strokeColor="@color/divider"
                     app:strokeWidth="1dp">
 
                     <LinearLayout
                         android:layout_width="match_parent"
-                        android:layout_height="match_parent"
+                        android:layout_height="wrap_content"
                         android:gravity="center_vertical"
                         android:orientation="horizontal"
-                        android:paddingStart="15dp"
-                        android:paddingEnd="15dp">
+                        android:padding="16dp">
 
                         <com.google.android.material.card.MaterialCardView
-                            android:layout_width="50dp"
-                            android:layout_height="50dp"
-                            android:layout_marginEnd="13dp"
+                            android:layout_width="44dp"
+                            android:layout_height="44dp"
+                            android:layout_marginEnd="14dp"
                             app:cardBackgroundColor="@color/primary_light"
                             app:cardCornerRadius="14dp"
                             app:cardElevation="0dp"
@@ -57,7 +56,7 @@
                                 android:layout_width="match_parent"
                                 android:layout_height="match_parent"
                                 android:contentDescription="@string/printer_status"
-                                android:padding="13dp"
+                                android:padding="11dp"
                                 android:src="@drawable/ic_printer"
                                 app:tint="@color/primary" />
                         </com.google.android.material.card.MaterialCardView>
@@ -75,7 +74,7 @@
                                 android:letterSpacing="0.06"
                                 android:text="@string/printer_status_uppercase"
                                 android:textColor="@color/text_secondary"
-                                android:textSize="10sp" />
+                                android:textSize="11sp" />
 
                             <LinearLayout
                                 android:layout_width="wrap_content"
@@ -99,7 +98,7 @@
                                     android:fontFamily="sans-serif"
                                     android:text="@string/printer_disconnected"
                                     android:textColor="@color/text_primary"
-                                    android:textSize="18sp"
+                                    android:textSize="17sp"
                                     android:textStyle="bold" />
                             </LinearLayout>
 
@@ -112,7 +111,71 @@
                                 android:maxLines="1"
                                 android:text="@string/printer_not_paired"
                                 android:textColor="@color/text_secondary"
-                                android:textSize="11sp" />
+                                android:textSize="12sp" />
+                        </LinearLayout>
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+
+                <!-- Extra features, grouped as round shortcuts on one card. -->
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/card_dashboard_features"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    app:cardBackgroundColor="@color/primary_dark"
+                    app:cardCornerRadius="22dp"
+                    app:cardElevation="0dp"
+                    app:strokeColor="@color/button_outline_stroke"
+                    app:strokeWidth="2dp">
+
+                    <!-- Two rows of three: stock and data tools, then printing and photo tools. -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:paddingStart="6dp"
+                        android:paddingTop="16dp"
+                        android:paddingEnd="6dp"
+                        android:paddingBottom="14dp">
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="0dp"
+                            android:baselineAligned="false"
+                            android:orientation="horizontal">
+
+                            <include
+                                android:id="@+id/feature_price_list"
+                                layout="@layout/item_dashboard_feature" />
+
+                            <include
+                                android:id="@+id/feature_supplier_orders"
+                                layout="@layout/item_dashboard_feature" />
+
+                            <include
+                                android:id="@+id/feature_activity_log"
+                                layout="@layout/item_dashboard_feature" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="14dp"
+                            android:baselineAligned="false"
+                            android:orientation="horizontal">
+
+                            <include
+                                android:id="@+id/feature_pdf_receipt"
+                                layout="@layout/item_dashboard_feature" />
+
+                            <include
+                                android:id="@+id/feature_buyer_notice"
+                                layout="@layout/item_dashboard_feature" />
+
+                            <include
+                                android:id="@+id/feature_product_frame"
+                                layout="@layout/item_dashboard_feature" />
                         </LinearLayout>
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
@@ -120,7 +183,7 @@
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="22dp"
+                    android:layout_marginTop="24dp"
                     android:gravity="center_vertical"
                     android:orientation="horizontal">
 
@@ -136,7 +199,7 @@
                             android:fontFamily="sans-serif"
                             android:text="@string/dashboard_pos_statistics"
                             android:textColor="@color/text_primary"
-                            android:textSize="19sp"
+                            android:textSize="18sp"
                             android:textStyle="bold" />
 
                         <TextView
@@ -146,7 +209,7 @@
                             android:layout_marginTop="3dp"
                             android:text="@string/dashboard_statistics_loading"
                             android:textColor="@color/text_secondary"
-                            android:textSize="11sp" />
+                            android:textSize="12sp" />
                     </LinearLayout>
 
                     <ProgressBar
@@ -156,51 +219,22 @@
                         android:layout_height="28dp"
                         android:layout_marginStart="12dp"
                         android:indeterminateTint="@color/primary" />
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btn_supplier_orders"
-                        style="@style/Widget.LithiaLabelPrinter.Button.Outlined"
-                        android:layout_width="wrap_content"
-                        android:layout_height="38dp"
-                        android:layout_marginStart="8dp"
-                        android:contentDescription="@string/supplier_orders_open"
-                        android:fontFamily="sans-serif-medium"
-                        android:insetTop="0dp"
-                        android:insetBottom="0dp"
-                        android:paddingStart="10dp"
-                        android:paddingEnd="12dp"
-                        android:text="@string/supplier_orders_title"
-                        android:textAllCaps="false"
-                        android:textColor="@color/primary"
-                        android:textSize="12sp"
-                        app:cornerRadius="10dp"
-                        app:icon="@drawable/ic_logs"
-                        app:iconGravity="textStart"
-                        app:iconSize="16dp"
-                        app:iconTint="@color/primary"
-                        app:strokeColor="@color/primary" />
                 </LinearLayout>
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btn_retry_dashboard_statistics"
                 style="@style/Widget.LithiaLabelPrinter.Button.Outlined"
                     android:layout_width="wrap_content"
-                    android:layout_height="42dp"
+                    android:layout_height="wrap_content"
                     android:layout_marginTop="10dp"
-                    android:fontFamily="sans-serif-medium"
-                    android:insetTop="0dp"
-                    android:insetBottom="0dp"
                     android:text="@string/dashboard_statistics_retry"
-                    android:textAllCaps="false"
                     android:textColor="@color/primary"
                     android:textSize="12sp"
                     android:visibility="gone"
-                    app:cornerRadius="12dp"
                     app:icon="@drawable/ic_refresh"
                     app:iconGravity="textStart"
                     app:iconSize="16dp"
-                    app:iconTint="@color/primary"
-                    app:strokeColor="@color/primary_light" />
+                    app:iconTint="@color/primary" />
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -210,21 +244,20 @@
 
                     <com.google.android.material.card.MaterialCardView
                         android:layout_width="0dp"
-                        android:layout_height="126dp"
+                        android:layout_height="wrap_content"
                         android:layout_marginEnd="6dp"
                         android:layout_weight="1"
                         app:cardBackgroundColor="@color/surface"
-                        app:cardCornerRadius="16dp"
+                        app:cardCornerRadius="14dp"
                         app:cardElevation="0dp"
                         app:strokeColor="@color/divider"
                         app:strokeWidth="1dp">
 
                         <LinearLayout
                             android:layout_width="match_parent"
-                            android:layout_height="match_parent"
-                            android:gravity="center_vertical"
+                            android:layout_height="wrap_content"
                             android:orientation="vertical"
-                            android:padding="15dp">
+                            android:padding="16dp">
 
                             <TextView
                                 android:layout_width="wrap_content"
@@ -237,11 +270,11 @@
                                 android:id="@+id/tv_total_products"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:layout_marginTop="7dp"
+                                android:layout_marginTop="4dp"
                                 android:fontFamily="sans-serif"
                                 android:text="0"
                                 android:textColor="@color/text_primary"
-                                android:textSize="30sp"
+                                android:textSize="26sp"
                                 android:textStyle="bold" />
 
                             <TextView
@@ -249,27 +282,26 @@
                                 android:layout_height="wrap_content"
                                 android:text="@string/dashboard_product_unit"
                                 android:textColor="@color/primary"
-                                android:textSize="11sp" />
+                                android:textSize="12sp" />
                         </LinearLayout>
                     </com.google.android.material.card.MaterialCardView>
 
                     <com.google.android.material.card.MaterialCardView
                         android:layout_width="0dp"
-                        android:layout_height="126dp"
+                        android:layout_height="wrap_content"
                         android:layout_marginStart="6dp"
                         android:layout_weight="1"
                         app:cardBackgroundColor="@color/surface"
-                        app:cardCornerRadius="16dp"
+                        app:cardCornerRadius="14dp"
                         app:cardElevation="0dp"
                         app:strokeColor="@color/divider"
                         app:strokeWidth="1dp">
 
                         <LinearLayout
                             android:layout_width="match_parent"
-                            android:layout_height="match_parent"
-                            android:gravity="center_vertical"
+                            android:layout_height="wrap_content"
                             android:orientation="vertical"
-                            android:padding="15dp">
+                            android:padding="16dp">
 
                             <TextView
                                 android:layout_width="wrap_content"
@@ -282,11 +314,11 @@
                                 android:id="@+id/tv_total_stock"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:layout_marginTop="7dp"
+                                android:layout_marginTop="4dp"
                                 android:fontFamily="sans-serif"
                                 android:text="0"
                                 android:textColor="@color/text_primary"
-                                android:textSize="30sp"
+                                android:textSize="26sp"
                                 android:textStyle="bold" />
 
                             <TextView
@@ -294,7 +326,7 @@
                                 android:layout_height="wrap_content"
                                 android:text="@string/dashboard_stock_unit"
                                 android:textColor="@color/info"
-                                android:textSize="11sp" />
+                                android:textSize="12sp" />
                         </LinearLayout>
                     </com.google.android.material.card.MaterialCardView>
                 </LinearLayout>
@@ -307,21 +339,20 @@
 
                     <com.google.android.material.card.MaterialCardView
                         android:layout_width="0dp"
-                        android:layout_height="126dp"
+                        android:layout_height="wrap_content"
                         android:layout_marginEnd="6dp"
                         android:layout_weight="1"
                         app:cardBackgroundColor="@color/surface"
-                        app:cardCornerRadius="16dp"
+                        app:cardCornerRadius="14dp"
                         app:cardElevation="0dp"
                         app:strokeColor="#F4DDA7"
                         app:strokeWidth="1dp">
 
                         <LinearLayout
                             android:layout_width="match_parent"
-                            android:layout_height="match_parent"
-                            android:gravity="center_vertical"
+                            android:layout_height="wrap_content"
                             android:orientation="vertical"
-                            android:padding="15dp">
+                            android:padding="16dp">
 
                             <TextView
                                 android:layout_width="wrap_content"
@@ -334,11 +365,11 @@
                                 android:id="@+id/tv_low_stock_count"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:layout_marginTop="7dp"
+                                android:layout_marginTop="4dp"
                                 android:fontFamily="sans-serif"
                                 android:text="0"
                                 android:textColor="@color/warning"
-                                android:textSize="30sp"
+                                android:textSize="26sp"
                                 android:textStyle="bold" />
 
                             <TextView
@@ -346,27 +377,26 @@
                                 android:layout_height="wrap_content"
                                 android:text="@string/dashboard_needs_attention"
                                 android:textColor="@color/warning"
-                                android:textSize="11sp" />
+                                android:textSize="12sp" />
                         </LinearLayout>
                     </com.google.android.material.card.MaterialCardView>
 
                     <com.google.android.material.card.MaterialCardView
                         android:layout_width="0dp"
-                        android:layout_height="126dp"
+                        android:layout_height="wrap_content"
                         android:layout_marginStart="6dp"
                         android:layout_weight="1"
                         app:cardBackgroundColor="@color/surface"
-                        app:cardCornerRadius="16dp"
+                        app:cardCornerRadius="14dp"
                         app:cardElevation="0dp"
                         app:strokeColor="#F4BCC4"
                         app:strokeWidth="1dp">
 
                         <LinearLayout
                             android:layout_width="match_parent"
-                            android:layout_height="match_parent"
-                            android:gravity="center_vertical"
+                            android:layout_height="wrap_content"
                             android:orientation="vertical"
-                            android:padding="15dp">
+                            android:padding="16dp">
 
                             <TextView
                                 android:layout_width="wrap_content"
@@ -379,11 +409,11 @@
                                 android:id="@+id/tv_out_of_stock_count"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:layout_marginTop="7dp"
+                                android:layout_marginTop="4dp"
                                 android:fontFamily="sans-serif"
                                 android:text="0"
                                 android:textColor="@color/error"
-                                android:textSize="30sp"
+                                android:textSize="26sp"
                                 android:textStyle="bold" />
 
                             <TextView
@@ -391,7 +421,7 @@
                                 android:layout_height="wrap_content"
                                 android:text="@string/dashboard_restock_now"
                                 android:textColor="@color/error"
-                                android:textSize="11sp" />
+                                android:textSize="12sp" />
                         </LinearLayout>
                     </com.google.android.material.card.MaterialCardView>
                 </LinearLayout>
@@ -412,7 +442,7 @@
                     android:layout_marginTop="3dp"
                     android:text="@string/dashboard_low_stock_description"
                     android:textColor="@color/text_secondary"
-                    android:textSize="11sp" />
+                    android:textSize="12sp" />
 
                 <TextView
                     android:id="@+id/tv_low_stock_empty"
@@ -449,7 +479,7 @@
                     android:layout_marginTop="3dp"
                     android:text="@string/dashboard_out_of_stock_description"
                     android:textColor="@color/text_secondary"
-                    android:textSize="11sp" />
+                    android:textSize="12sp" />
 
                 <TextView
                     android:id="@+id/tv_out_of_stock_empty"

@@ -5,6 +5,7 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.TextView
@@ -59,6 +60,9 @@ class DashboardFragment : Fragment() {
 
     private var statisticsJob: Job? = null
     private val numberFormat = NumberFormat.getIntegerInstance(Locale("id", "ID"))
+    private val printShortcuts = PrintShortcuts(this) {
+        xPrinterManager.connectionStateLive.value == XPrinterBluetoothManager.STATE_CONNECTED
+    }
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -88,22 +92,54 @@ class DashboardFragment : Fragment() {
         swipeRefresh.setOnRefreshListener(::loadStatistics)
         retryButton.setOnClickListener { loadStatistics() }
 
-        val supplierOrdersButton = view.findViewById<View>(R.id.btn_supplier_orders)
-        TooltipCompat.setTooltipText(supplierOrdersButton, getString(R.string.supplier_orders_open))
-        supplierOrdersButton.setOnClickListener {
-            if (configStore.getAccessToken().isNullOrBlank()) {
-                Toast.makeText(requireContext(), R.string.pos_login_required, Toast.LENGTH_LONG).show()
-                return@setOnClickListener
-            }
-            parentFragmentManager.beginTransaction()
-                .setReorderingAllowed(true)
-                .replace(R.id.fragment_container, SupplierOrdersFragment())
-                .addToBackStack("supplier_orders")
-                .commit()
-        }
+        setupFeatures(view)
 
         observePrinterStatus()
         loadStatistics()
+    }
+
+    private fun setupFeatures(view: View) {
+        bindFeature(view, R.id.feature_price_list, R.drawable.ic_local_offer, R.string.dashboard_feature_price_list) {
+            if (requirePosLogin()) openScreen(PriceListFragment(), "price_list")
+        }
+        bindFeature(view, R.id.feature_supplier_orders, R.drawable.ic_local_shipping, R.string.dashboard_feature_supplier_orders) {
+            if (requirePosLogin()) openScreen(SupplierOrdersFragment(), "supplier_orders")
+        }
+        bindFeature(view, R.id.feature_product_frame, R.drawable.ic_gallery, R.string.dashboard_feature_product_frame) {
+            openScreen(ProductFrameFragment(), "product_frame")
+        }
+        bindFeature(view, R.id.feature_buyer_notice, R.drawable.ic_warning, R.string.dashboard_feature_buyer_notice) {
+            printShortcuts.showBuyerNoticePreview()
+        }
+        bindFeature(view, R.id.feature_pdf_receipt, R.drawable.ic_pdf, R.string.dashboard_feature_pdf_receipt) {
+            printShortcuts.pickPdf()
+        }
+        bindFeature(view, R.id.feature_activity_log, R.drawable.ic_history, R.string.dashboard_feature_activity_log) {
+            if (requirePosLogin()) openScreen(ActivityLogFragment(), "activity_logs")
+        }
+    }
+
+    private fun bindFeature(root: View, id: Int, icon: Int, label: Int, onClick: () -> Unit) {
+        val item = root.findViewById<View>(id)
+        item.findViewById<ImageView>(R.id.iv_dashboard_feature_icon).setImageResource(icon)
+        item.findViewById<TextView>(R.id.tv_dashboard_feature_label).setText(label)
+        item.contentDescription = getString(label)
+        TooltipCompat.setTooltipText(item, getString(label))
+        item.setOnClickListener { onClick() }
+    }
+
+    private fun requirePosLogin(): Boolean {
+        if (!configStore.getAccessToken().isNullOrBlank()) return true
+        Toast.makeText(requireContext(), R.string.pos_login_required, Toast.LENGTH_LONG).show()
+        return false
+    }
+
+    private fun openScreen(screen: Fragment, backStackName: String) {
+        parentFragmentManager.beginTransaction()
+            .setReorderingAllowed(true)
+            .replace(R.id.fragment_container, screen)
+            .addToBackStack(backStackName)
+            .commit()
     }
 
     private fun observePrinterStatus() {

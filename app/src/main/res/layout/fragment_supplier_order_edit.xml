@@ -22,9 +22,7 @@
             android:layout_height="48dp"
             android:contentDescription="@string/product_detail_back"
             android:insetLeft="0dp"
-            android:insetTop="0dp"
             android:insetRight="0dp"
-            android:insetBottom="0dp"
             android:minWidth="48dp"
             android:padding="12dp"
             android:text=""
@@ -94,7 +92,7 @@
                 android:id="@+id/btn_retry_supplier_order_edit"
                 style="@style/Widget.LithiaLabelPrinter.Button.Outlined"
                 android:layout_width="wrap_content"
-                android:layout_height="48dp"
+                android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
                 android:text="@string/dashboard_statistics_retry" />
         </LinearLayout>
@@ -103,8 +101,10 @@
     <com.google.android.material.button.MaterialButton
         android:id="@+id/btn_supplier_order_edit_save"
         style="@style/Widget.LithiaLabelPrinter.Button"
-        android:layout_width="match_parent"
-        android:layout_height="48dp"
+        android:layout_width="wrap_content"
+        android:layout_gravity="end"
+        android:minWidth="180dp"
+        android:layout_height="wrap_content"
         android:layout_marginTop="10dp"
         android:layout_marginBottom="12dp"
         android:text="@string/supplier_order_save"

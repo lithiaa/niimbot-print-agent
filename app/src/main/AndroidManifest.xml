@@ -16,6 +16,8 @@
     <!-- Features -->
     <uses-feature android:name="android.hardware.bluetooth" android:required="true" />
     <uses-feature android:name="android.hardware.camera.any" android:required="false" />
+    <!-- In-app product camera (CameraX). Also required by Android before the phone's own camera app can be opened. -->
+    <uses-permission android:name="android.permission.CAMERA" />
 
     <application
         android:name=".LithiaLabelApplication"
@@ -30,6 +32,11 @@
         <meta-data
             android:name="com.google.mlkit.vision.DEPENDENCIES"
             android:value="barcode_ui" />
+
+        <activity
+            android:name=".ui.ProductPhotoCaptureActivity"
+            android:exported="false"
+            android:theme="@style/Theme.LithiaLabelPrinter.Camera" />
 
         <activity
             android:name=".ui.MainActivity"

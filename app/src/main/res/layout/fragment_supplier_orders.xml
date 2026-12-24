@@ -21,9 +21,7 @@
             android:layout_height="48dp"
             android:contentDescription="@string/product_detail_back"
             android:insetLeft="0dp"
-            android:insetTop="0dp"
             android:insetRight="0dp"
-            android:insetBottom="0dp"
             android:minWidth="48dp"
             android:padding="12dp"
             android:text=""
@@ -60,18 +58,15 @@
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btn_add_supplier_order"
             style="@style/Widget.LithiaLabelPrinter.Button"
-            android:layout_width="44dp"
-            android:layout_height="44dp"
+            android:layout_width="@dimen/icon_button_size"
+            android:layout_height="wrap_content"
             android:layout_marginStart="8dp"
             android:contentDescription="@string/supplier_order_add"
             android:insetLeft="0dp"
-            android:insetTop="0dp"
             android:insetRight="0dp"
-            android:insetBottom="0dp"
             android:minWidth="0dp"
             android:padding="10dp"
             android:text=""
-            app:cornerRadius="12dp"
             app:icon="@drawable/ic_add"
             app:iconGravity="textStart"
             app:iconPadding="0dp"
@@ -154,10 +149,9 @@
                     android:id="@+id/btn_retry_supplier_orders"
                 style="@style/Widget.LithiaLabelPrinter.Button.Outlined"
                     android:layout_width="wrap_content"
-                android:layout_height="44dp"
+                android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
-                    android:text="@string/dashboard_statistics_retry"
-                    app:cornerRadius="12dp" />
+                    android:text="@string/dashboard_statistics_retry" />
             </LinearLayout>
 
             <ProgressBar

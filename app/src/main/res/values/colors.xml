@@ -1,20 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="primary">#5146F6</color>
-    <color name="primary_dark">#3528D8</color>
-    <color name="primary_light">#E9E7FF</color>
-    <color name="secondary">#7C3AED</color>
-    <color name="background">#F7F7FC</color>
+    <color name="primary">#1E40AF</color>
+    <color name="primary_dark">#1E3A8A</color>
+    <color name="primary_light">#DBE6FE</color>
+    <color name="secondary">#2563EB</color>
+    <color name="background">#F6F8FC</color>
     <color name="surface">#FFFFFF</color>
-    <color name="surface_variant">#F0EFFF</color>
-    <color name="text_primary">#17162B</color>
-    <color name="text_secondary">#65647A</color>
-    <color name="text_muted">#AAA9BB</color>
-    <color name="divider">#E9E8F2</color>
+    <color name="surface_variant">#EDF2FF</color>
+    <color name="text_primary">#0F172A</color>
+    <color name="text_secondary">#5B6478</color>
+    <color name="text_muted">#A3ACBD</color>
+    <color name="divider">#E5EAF2</color>
     <color name="success">#16A34A</color>
     <color name="warning">#F59E0B</color>
     <color name="error">#DC2626</color>
     <color name="footer_divider">#E7E7EC</color>
-    <color name="info">#6366F1</color>
+    <color name="info">#3B82F6</color>
     <color name="white">#FFFFFF</color>
+    <!-- Soft primary border for outlined buttons; strong enough to read, not a heavy box. -->
+    <color name="button_outline_stroke">#BCCDF3</color>
 </resources>

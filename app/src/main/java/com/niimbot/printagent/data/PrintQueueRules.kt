@@ -8,4 +8,9 @@ object PrintQueueRules {
     val ACTIVE_STATUSES: List<PrintStatus> = listOf(PrintStatus.PENDING, PrintStatus.PRINTING)
 
     fun canCancel(status: PrintStatus): Boolean = status == PrintStatus.PENDING
+
+    /** Failed and cancelled jobs can be sent to the queue again from the history. */
+    val RETRYABLE_STATUSES: List<PrintStatus> = listOf(PrintStatus.FAILED, PrintStatus.CANCELLED)
+
+    fun canRetry(status: PrintStatus): Boolean = status in RETRYABLE_STATUSES
 }

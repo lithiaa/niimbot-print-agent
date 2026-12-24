@@ -27,10 +27,13 @@ import com.niimbot.printagent.label.BuyerNoticeLabelGenerator
 import com.niimbot.printagent.label.LabelGenerator
 import com.niimbot.printagent.label.LabelDesign
 import com.niimbot.printagent.label.LabelSize
+import com.niimbot.printagent.label.PaperSize
 import com.niimbot.printagent.label.ShippingLabelPdf
 import com.niimbot.printagent.label.ShippingLabelPdfDocument
 import com.niimbot.printagent.server.PrintServer
+import com.niimbot.printagent.ui.AppAppearance
 import com.niimbot.printagent.ui.MainActivity
+import com.niimbot.printagent.ui.PrintMessages
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -41,6 +44,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import java.util.Date
+import java.io.FileNotFoundException
 import java.io.IOException
 import javax.inject.Inject
 
@@ -56,11 +60,14 @@ class PrintForegroundService : Service() {
         const val ACTION_PRINT_BUYER_NOTICE = "com.niimbot.printagent.PRINT_BUYER_NOTICE"
         const val ACTION_PRINT_PDF = "com.niimbot.printagent.PRINT_PDF"
         const val ACTION_ENQUEUE = "com.niimbot.printagent.ENQUEUE"
-        const val ACTION_RESTART_SERVER = "com.niimbot.printagent.RESTART_SERVER"
         const val EXTRA_TEST_DATA = "test_data"
         const val EXTRA_JOB_ID = "job_id"
-        const val EXTRA_SERVER_PORT = "server_port"
         const val EXTRA_PDF_NAME = "pdf_name"
+        const val EXTRA_PDF_COPIES = "pdf_copies"
+        const val EXTRA_PDF_PAGES = "pdf_pages"
+        const val EXTRA_PDF_PAPER = "pdf_paper"
+        private const val PDF_PAGE_TIMEOUT_MS = 90_000L
+        private const val PDF_EXTRA_COPY_TIMEOUT_MS = 15_000L
 
         private const val TAG = "PrintService"
         private const val TYPE_XPRINTER = "XPRINTER"
@@ -82,7 +89,6 @@ class PrintForegroundService : Service() {
     private val serviceScope = CoroutineScope(Dispatchers.IO)
     private val queueSignal = Channel<Unit>(Channel.CONFLATED)
     private var queueJob: Job? = null
-    private var pdfPrintJob: Job? = null
 
     private val xPrinterConnectionObserver = androidx.lifecycle.Observer<Int> { state ->
         updateNotification()
@@ -107,8 +113,7 @@ class PrintForegroundService : Service() {
         startForeground(NOTIFICATION_ID, buildNotification())
         acquireWakeLock()
 
-        // Start HTTP server
-        printServer.port = prefs.getInt("server_port", 8080)
+        // Start the local HTTP server on its fixed port (8080).
         printServer.start()
 
         // Discard a saved configuration that belongs to the removed transport.
@@ -167,18 +172,13 @@ class PrintForegroundService : Service() {
             ACTION_PRINT_PDF -> {
                 val uri = intent?.data
                 val displayName = intent?.getStringExtra(EXTRA_PDF_NAME) ?: "resi.pdf"
-                if (uri != null) sendPdfPrint(uri, displayName)
+                val copies = ShippingLabelPdf.clampCopies(intent?.getIntExtra(EXTRA_PDF_COPIES, 1))
+                val pages = intent?.getIntExtra(EXTRA_PDF_PAGES, 0) ?: 0
+                val paper = ShippingLabelPdf.parsePaperSize(intent?.getStringExtra(EXTRA_PDF_PAPER))
+                if (uri != null) enqueuePdf(uri, displayName, copies, pages, paper)
             }
             ACTION_ENQUEUE -> {
                 queueSignal.trySend(Unit)
-            }
-            ACTION_RESTART_SERVER -> {
-                val port = intent?.getIntExtra(EXTRA_SERVER_PORT, prefs.getInt("server_port", 8080))
-                    ?: 8080
-                printServer.stop()
-                printServer.port = port
-                printServer.start()
-                Log.i(TAG, "Print server restarted on port $port")
             }
         }
 
@@ -190,7 +190,6 @@ class PrintForegroundService : Service() {
     override fun onDestroy() {
         queueJob?.cancel()
         queueSignal.close()
-        pdfPrintJob?.cancel()
         serviceScope.cancel()
         printServer.stop()
         xPrinterManager.cleanup()
@@ -209,16 +208,20 @@ class PrintForegroundService : Service() {
         Log.i(TAG, "Service destroyed")
     }
 
+    /** Strings in the language chosen in Settings, which may change while the service runs. */
+    private fun str(id: Int, vararg args: Any): String =
+        AppAppearance.localized(this).getString(id, *args)
+
     // ─── Notification ──────────────────────────────────────────────────────
 
     private fun createNotificationChannel() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(
                 CHANNEL_ID,
-                "Layanan Cetak Label",
+                str(R.string.print_service_channel_name),
                 NotificationManager.IMPORTANCE_LOW
             ).apply {
-                description = "Layanan cetak latar belakang untuk printer label XPrinter"
+                description = str(R.string.print_service_channel_description)
                 setShowBadge(false)
             }
             notificationManager.createNotificationChannel(channel)
@@ -235,10 +238,10 @@ class PrintForegroundService : Service() {
         )
 
         val connected = xPrinterManager.connectionStateLive.value == XPrinterBluetoothManager.STATE_CONNECTED
-        val statusText = contentOverride ?: if (connected) "Printer terhubung ✅" else "Printer terputus 🔴"
+        val statusText = contentOverride ?: str(if (connected) R.string.print_service_connected else R.string.print_service_disconnected)
 
         return NotificationCompat.Builder(this, CHANNEL_ID)
-            .setContentTitle("Lithia Label Printer")
+            .setContentTitle(str(R.string.app_name))
             .setContentText(statusText)
             .setSmallIcon(R.drawable.ic_printer)
             .setContentIntent(pendingIntent)
@@ -285,7 +288,6 @@ class PrintForegroundService : Service() {
         recoverInterruptedJobs()
         for (ignored in queueSignal) {
             while (true) {
-                while (pdfPrintJob?.isActive == true) delay(250)
                 val job = database.printJobDao().getNextPendingSync() ?: break
 
                 // Check printer before claiming the Room job.
@@ -294,7 +296,7 @@ class PrintForegroundService : Service() {
                         id = job.id,
                         expectedStatus = PrintStatus.PENDING,
                         newStatus = PrintStatus.PENDING,
-                        error = "Printer tidak terhubung",
+                        error = PrintMessages.notConnected(),
                         updatedAt = Date()
                     )
                     // Wait for the connection observer to signal the queue instead of polling.
@@ -312,6 +314,13 @@ class PrintForegroundService : Service() {
                 database.printLogDao().insert(
                     PrintLog(printJobId = job.id, action = LogAction.PRINTING_STARTED)
                 )
+
+                if (job.labelLayout == ShippingLabelPdf.JOB_LAYOUT) {
+                    printPdfJob(job)
+                    database.printJobDao().pruneHistory()
+                    delay(500)
+                    continue
+                }
 
                 val bitmap = if (job.labelLayout == BuyerNoticeLabelGenerator.LAYOUT_NAME) {
                     BuyerNoticeLabelGenerator.generate(
@@ -352,7 +361,7 @@ class PrintForegroundService : Service() {
                 } else if (printedCopies > 0) {
                     markPrintFailed(
                         job.id,
-                        "Tercetak $printedCopies/$requestedCopies salinan; percobaan ulang otomatis dihentikan untuk menghindari duplikasi"
+                        PrintMessages.partialCopies(printedCopies, requestedCopies)
                     )
                 } else if (database.printJobDao().getByIdSync(job.id)?.status != PrintStatus.FAILED) {
                     handlePrintFailure(job)
@@ -366,7 +375,7 @@ class PrintForegroundService : Service() {
 
     private suspend fun recoverInterruptedJobs() {
         database.printJobDao().getByStatusSync(PrintStatus.PRINTING).forEach { job ->
-            markPrintFailed(job.id, "Pencetakan terputus; hasil akhirnya tidak diketahui sehingga percobaan ulang otomatis dihentikan")
+            markPrintFailed(job.id, PrintMessages.interrupted())
         }
         database.printJobDao().pruneHistory()
     }
@@ -395,10 +404,11 @@ class PrintForegroundService : Service() {
         dpi: Int,
         copies: Int,
         timeoutMs: Long,
-        logContext: String
+        logContext: String,
+        halftone: Boolean = false
     ): Boolean {
         val resultChannel = Channel<Boolean>(1)
-        xPrinterManager.printBitmap(bitmap, widthMm, heightMm, dpi, copies) { success, error ->
+        xPrinterManager.printBitmap(bitmap, widthMm, heightMm, dpi, copies, halftone) { success, error ->
             resultChannel.trySend(success)
             if (!success) Log.e(TAG, "XPrinter print error for $logContext: $error")
         }
@@ -412,12 +422,12 @@ class PrintForegroundService : Service() {
         if (job.retryCount < 3) {
             val nextRetry = job.retryCount + 1
             database.printJobDao().incrementRetry(job.id)
-            database.printJobDao().updateStatus(job.id, PrintStatus.PENDING, "Percobaan ulang $nextRetry/3")
+            database.printJobDao().updateStatus(job.id, PrintStatus.PENDING, PrintMessages.retry(nextRetry))
             delay(2000)
             queueSignal.trySend(Unit)
             Log.w(TAG, "Job #${job.id} failed — retry $nextRetry/3")
         } else {
-            markPrintFailed(job.id, "Batas percobaan ulang terlampaui")
+            markPrintFailed(job.id, PrintMessages.maxRetries())
         }
     }
 
@@ -468,59 +478,92 @@ class PrintForegroundService : Service() {
         }
     }
 
-    private fun sendPdfPrint(uri: Uri, displayName: String) {
-        if (pdfPrintJob?.isActive == true) {
-            Log.w(TAG, "PDF print ignored because another PDF is still printing")
-            return
+    /** Queues a PDF receipt; it shows up in the print history like any other job. */
+    private fun enqueuePdf(uri: Uri, displayName: String, copies: Int, pageCount: Int, paper: PaperSize) {
+        serviceScope.launch {
+            val pdfJob = PrintJob(
+                nama = displayName,
+                hargaJual = 0,
+                hargaBeli = 0,
+                sku = ShippingLabelPdf.JOB_LAYOUT,
+                qty = copies,
+                // PDF jobs keep their paper size (for example "100x150") in labelSize.
+                labelSize = paper.id,
+                labelLayout = ShippingLabelPdf.JOB_LAYOUT,
+                documentUri = uri.toString(),
+                pageCount = pageCount
+            )
+            val jobId = database.printJobDao().insert(pdfJob)
+            database.printLogDao().insert(PrintLog(printJobId = jobId, action = LogAction.QUEUED))
+            queueSignal.trySend(Unit)
+            Log.i(TAG, "PDF $displayName queued, job #$jobId")
         }
-        pdfPrintJob = serviceScope.launch {
-            updateNotification(getString(R.string.pdf_receipt_notification_preparing))
-            val result = runCatching {
-                if (!isSelectedPrinterConnected()) throw IOException("Printer tidak terhubung")
-                val dpi = prefs.getInt("printer_dpi", 203)
-                ShippingLabelPdfDocument.open(contentResolver, uri).use { document ->
-                    for (pageIndex in 0 until document.pageCount) {
-                        if (!isSelectedPrinterConnected()) throw IOException("Printer terputus")
-                        updateNotification(
-                            getString(
-                                R.string.pdf_receipt_notification_progress,
-                                pageIndex + 1,
-                                document.pageCount
-                            )
+    }
+
+    /**
+     * Prints every page of a queued PDF; each page's copies come out together before the next page.
+     * PDFs are never retried automatically, because pages that already came out would print twice;
+     * the user can print the job again from the history.
+     */
+    private suspend fun printPdfJob(job: PrintJob) {
+        val copies = ShippingLabelPdf.clampCopies(job.qty)
+        val paper = ShippingLabelPdf.parsePaperSize(job.labelSize)
+        var printedPages = 0
+        var totalPages = job.pageCount
+        updateNotification(str(R.string.pdf_receipt_notification_preparing))
+        val result = runCatching {
+            val uri = job.documentUri?.let(Uri::parse) ?: throw FileNotFoundException()
+            val dpi = prefs.getInt("printer_dpi", 203)
+            ShippingLabelPdfDocument.open(contentResolver, uri).use { document ->
+                totalPages = document.pageCount
+                for (pageIndex in 0 until document.pageCount) {
+                    if (!isSelectedPrinterConnected()) throw IOException(PrintMessages.disconnected())
+                    updateNotification(
+                        str(R.string.pdf_receipt_notification_progress, pageIndex + 1, document.pageCount)
+                    )
+                    val bitmap = document.renderPage(pageIndex, dpi, paper)
+                    try {
+                        val printed = printBitmapViaXPrinterBlocking(
+                            bitmap = bitmap,
+                            widthMm = paper.widthMm,
+                            heightMm = paper.heightMm,
+                            dpi = dpi,
+                            copies = copies,
+                            timeoutMs = PDF_PAGE_TIMEOUT_MS + (copies - 1) * PDF_EXTRA_COPY_TIMEOUT_MS,
+                            logContext = "PDF ${job.nama} halaman ${pageIndex + 1}/${document.pageCount}",
+                            // Receipts carry light gray marks such as the "COD" watermark.
+                            halftone = true
                         )
-                        val bitmap = document.renderPage(pageIndex, dpi)
-                        try {
-                            val printed = printBitmapViaXPrinterBlocking(
-                                bitmap = bitmap,
-                                widthMm = ShippingLabelPdf.WIDTH_MM,
-                                heightMm = ShippingLabelPdf.HEIGHT_MM,
-                                dpi = dpi,
-                                copies = 1,
-                                timeoutMs = 90_000L,
-                                logContext = "PDF $displayName halaman ${pageIndex + 1}/${document.pageCount}"
-                            )
-                            if (!printed) {
-                                throw IOException("Gagal mencetak halaman ${pageIndex + 1}/${document.pageCount}")
-                            }
-                        } finally {
-                            bitmap.recycle()
-                        }
+                        if (!printed) throw IOException(PrintMessages.noResponse())
+                    } finally {
+                        bitmap.recycle()
                     }
-                    document.pageCount
+                    printedPages++
                 }
             }
-            result.onSuccess { pageCount ->
-                Log.i(TAG, "PDF $displayName printed successfully ($pageCount pages)")
-                updateNotification(getString(R.string.pdf_receipt_notification_complete, pageCount))
-            }.onFailure { error ->
-                Log.e(TAG, "PDF $displayName print failed: ${error.message}", error)
-                updateNotification(
-                    getString(
-                        R.string.pdf_receipt_notification_failed,
-                        error.message ?: getString(R.string.unknown_error)
-                    )
-                )
+        }
+        result.onSuccess {
+            database.printJobDao().updateStatus(job.id, PrintStatus.DONE, null)
+            database.printLogDao().insert(PrintLog(printJobId = job.id, action = LogAction.PRINTING_COMPLETED))
+            Log.i(TAG, "PDF ${job.nama} printed ($totalPages pages x $copies copies)")
+            updateNotification(
+                str(R.string.pdf_receipt_notification_complete, ShippingLabelPdf.totalLabels(totalPages, copies))
+            )
+        }.onFailure { error ->
+            val reason = when (error) {
+                is FileNotFoundException, is SecurityException -> str(R.string.pdf_receipt_file_unavailable)
+                else -> error.message ?: str(R.string.unknown_error)
             }
+            val message = if (printedPages > 0) {
+                str(R.string.pdf_receipt_partial_failure, printedPages, totalPages, reason)
+            } else {
+                reason
+            }
+            Log.e(TAG, "PDF ${job.nama} print failed: $message", error)
+            markPrintFailed(job.id, message)
+            updateNotification(str(R.string.pdf_receipt_notification_failed, message))
+        }
+        serviceScope.launch {
             delay(4_000)
             updateNotification()
         }

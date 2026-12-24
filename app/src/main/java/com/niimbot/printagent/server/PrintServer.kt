@@ -112,7 +112,7 @@ class PrintServer(
     private val startTime = System.currentTimeMillis()
 
     // Config (settable from service)
-    var port = 8080
+    val port = 8080
     var host = "0.0.0.0"
 
     fun start() {

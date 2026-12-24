@@ -32,6 +32,7 @@
                 android:background="@drawable/list_icon_container">
 
                 <ImageView
+                    android:id="@+id/iv_job_icon"
                     android:layout_width="22dp"
                     android:layout_height="22dp"
                     android:layout_gravity="center"
@@ -87,6 +88,26 @@
                 android:textSize="11sp" />
 
             <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_retry_job"
+                style="@style/Widget.LithiaLabelPrinter.Button.Outlined"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:layout_marginStart="8dp"
+                android:contentDescription="@string/job_retry_action"
+                android:insetLeft="0dp"
+                android:insetRight="0dp"
+                android:minWidth="0dp"
+                android:minHeight="0dp"
+                android:padding="9dp"
+                android:text=""
+                android:visibility="gone"
+                app:icon="@drawable/ic_refresh"
+                app:iconGravity="textStart"
+                app:iconPadding="0dp"
+                app:iconSize="20dp"
+                app:iconTint="@color/primary" />
+
+            <com.google.android.material.button.MaterialButton
                 android:id="@+id/btn_cancel_job"
                 style="@style/Widget.LithiaLabelPrinter.Button.Outlined"
                 android:layout_width="40dp"
@@ -94,9 +115,7 @@
                 android:layout_marginStart="8dp"
                 android:contentDescription="@string/job_cancel_action"
                 android:insetLeft="0dp"
-                android:insetTop="0dp"
                 android:insetRight="0dp"
-                android:insetBottom="0dp"
                 android:minWidth="0dp"
                 android:minHeight="0dp"
                 android:padding="9dp"
@@ -104,7 +123,6 @@
                 android:textColor="@color/list_error"
                 android:visibility="gone"
                 app:backgroundTint="@color/list_error_surface"
-                app:cornerRadius="12dp"
                 app:icon="@drawable/ic_close"
                 app:iconGravity="textStart"
                 app:iconPadding="0dp"

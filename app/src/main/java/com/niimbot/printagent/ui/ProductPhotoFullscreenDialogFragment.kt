@@ -56,6 +56,7 @@ class ProductPhotoFullscreenDialogFragment : DialogFragment() {
         val progress = view.findViewById<ProgressBar>(R.id.progress_product_photo_fullscreen)
         val error = view.findViewById<TextView>(R.id.tv_product_photo_fullscreen_error)
         val download = view.findViewById<MaterialButton>(R.id.btn_product_photo_fullscreen_download)
+        setupPrimaryButton(view.findViewById(R.id.btn_product_photo_fullscreen_primary))
         photoPosition = requireArguments().getInt(ARG_POSITION, 1)
         image.contentDescription = getString(R.string.product_photo_fullscreen_description, photoPosition)
         view.findViewById<View>(R.id.btn_product_photo_fullscreen_close).setOnClickListener { dismiss() }
@@ -87,6 +88,64 @@ class ProductPhotoFullscreenDialogFragment : DialogFragment() {
                 download.alpha = 1f
             }
         }
+    }
+
+    /**
+     * Shows "Jadikan foto utama" for photos the POS can address by id. Making a photo primary
+     * reports [PRIMARY_RESULT_KEY] so the product page reloads its gallery.
+     */
+    private fun setupPrimaryButton(button: MaterialButton) {
+        val args = requireArguments()
+        val productId = args.getLong(ARG_PRODUCT_ID, NO_ID)
+        val photoId = args.getLong(ARG_PHOTO_ID, NO_ID)
+        if (productId == NO_ID || photoId == NO_ID) return
+        button.visibility = View.VISIBLE
+        showPrimaryState(button, args.getBoolean(ARG_IS_PRIMARY, false))
+        button.setOnClickListener {
+            val accessToken = configStore.getAccessToken()
+            if (accessToken.isNullOrBlank()) {
+                Toast.makeText(requireContext(), R.string.pos_login_required, Toast.LENGTH_LONG).show()
+                return@setOnClickListener
+            }
+            button.isEnabled = false
+            viewLifecycleOwner.lifecycleScope.launch {
+                val result = posApiClient.setPrimaryProductPhoto(
+                    configStore.getBaseUrl(),
+                    accessToken,
+                    productId,
+                    photoId
+                )
+                val failure = when (result) {
+                    is PosApiResult.Success -> null
+                    PosApiResult.NotFound -> getString(R.string.product_not_found)
+                    PosApiResult.SessionExpired -> {
+                        configStore.clearSession()
+                        getString(R.string.pos_session_expired)
+                    }
+                    is PosApiResult.Failure -> result.message
+                }
+                if (failure == null) {
+                    requireArguments().putBoolean(ARG_IS_PRIMARY, true)
+                    showPrimaryState(button, primary = true)
+                    parentFragmentManager.setFragmentResult(PRIMARY_RESULT_KEY, Bundle.EMPTY)
+                    Toast.makeText(requireContext(), R.string.product_photo_primary_set, Toast.LENGTH_SHORT).show()
+                } else {
+                    button.isEnabled = true
+                    Toast.makeText(
+                        requireContext(),
+                        getString(R.string.product_photo_primary_set_failed, failure),
+                        Toast.LENGTH_LONG
+                    ).show()
+                }
+            }
+        }
+    }
+
+    private fun showPrimaryState(button: MaterialButton, primary: Boolean) {
+        button.setText(if (primary) R.string.product_photo_is_primary else R.string.product_photo_make_primary)
+        button.setIconResource(if (primary) R.drawable.ic_star else R.drawable.ic_star_outline)
+        button.isEnabled = !primary
+        button.alpha = if (primary) 0.8f else 1f
     }
 
     private fun savePhoto(destination: Uri) {
@@ -136,14 +195,32 @@ class ProductPhotoFullscreenDialogFragment : DialogFragment() {
 
     companion object {
         const val TAG = "product_photo_fullscreen"
+        const val PRIMARY_RESULT_KEY = "product_photo_primary_changed"
         private const val ARG_REFERENCE = "photo_reference"
         private const val ARG_POSITION = "photo_position"
+        private const val ARG_PRODUCT_ID = "product_id"
+        private const val ARG_PHOTO_ID = "photo_id"
+        private const val ARG_IS_PRIMARY = "photo_is_primary"
+        private const val NO_ID = -1L
         private const val FULLSCREEN_PHOTO_SIZE_PX = 2048
 
-        fun newInstance(reference: String, position: Int) = ProductPhotoFullscreenDialogFragment().apply {
+        /**
+         * [productId] and [photoId] enable the "make primary" button; leave them null for photos
+         * the POS cannot address (such as the old single-photo field).
+         */
+        fun newInstance(
+            reference: String,
+            position: Int,
+            productId: Long? = null,
+            photoId: Long? = null,
+            isPrimary: Boolean = false
+        ) = ProductPhotoFullscreenDialogFragment().apply {
             arguments = Bundle().apply {
                 putString(ARG_REFERENCE, reference)
                 putInt(ARG_POSITION, position)
+                putLong(ARG_PRODUCT_ID, productId ?: NO_ID)
+                putLong(ARG_PHOTO_ID, photoId ?: NO_ID)
+                putBoolean(ARG_IS_PRIMARY, isPrimary)
             }
         }
     }

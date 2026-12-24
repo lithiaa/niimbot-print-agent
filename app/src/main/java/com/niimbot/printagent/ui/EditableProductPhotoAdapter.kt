@@ -5,6 +5,7 @@ import android.util.LruCache
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.ProgressBar
 import android.widget.TextView
@@ -23,6 +24,10 @@ sealed interface EditableProductPhoto {
         override val stableKey: String = "existing:${photo.id ?: photo.downloadReference}"
     }
 
+    /** Only photos the POS can address by id (or new uploads) can be chosen as the primary photo. */
+    val canBePrimary: Boolean
+        get() = this !is Existing || photo.id != null
+
     data class Pending(
         val localId: Long,
         val upload: PosPhotoUpload,
@@ -35,9 +40,12 @@ sealed interface EditableProductPhoto {
 class EditableProductPhotoAdapter(
     private val scope: CoroutineScope,
     private val loadPhoto: suspend (String) -> Bitmap?,
-    private val onRemove: (EditableProductPhoto) -> Unit
+    private val onRemove: (EditableProductPhoto) -> Unit,
+    /** When set, each photo gets a star button that makes it the primary photo. */
+    private val onSetPrimary: ((EditableProductPhoto) -> Unit)? = null
 ) : RecyclerView.Adapter<EditableProductPhotoAdapter.PhotoViewHolder>() {
     private var photos: List<EditableProductPhoto> = emptyList()
+    private var primaryKey: String? = null
     private val cache = object : LruCache<String, Bitmap>(PHOTO_CACHE_SIZE_KB) {
         override fun sizeOf(key: String, value: Bitmap): Int = (value.byteCount / 1024).coerceAtLeast(1)
     }
@@ -46,9 +54,20 @@ class EditableProductPhotoAdapter(
         setHasStableIds(true)
     }
 
-    fun submitList(items: List<EditableProductPhoto>) {
+    /**
+     * Shows [items]. [primaryKey] is the [EditableProductPhoto.stableKey] of the primary photo;
+     * when null, an existing photo flagged as primary by the POS is marked instead.
+     */
+    fun submitList(items: List<EditableProductPhoto>, primaryKey: String? = null) {
         photos = items.toList()
+        this.primaryKey = primaryKey
         notifyDataSetChanged()
+    }
+
+    private fun isPrimary(item: EditableProductPhoto): Boolean = when {
+        primaryKey != null -> item.stableKey == primaryKey
+        item is EditableProductPhoto.Existing -> item.photo.isPrimary
+        else -> false
     }
 
     override fun getItemId(position: Int): Long = photos[position].stableKey.hashCode().toLong()
@@ -75,6 +94,7 @@ class EditableProductPhotoAdapter(
         private val progress: ProgressBar = view.findViewById(R.id.progress_editable_product_photo)
         private val badge: TextView = view.findViewById(R.id.tv_editable_product_photo_badge)
         private val remove: View = view.findViewById(R.id.btn_editable_product_photo_remove)
+        private val primaryButton: ImageButton = view.findViewById(R.id.btn_editable_product_photo_primary)
         private var loadJob: Job? = null
         private var boundKey: String? = null
 
@@ -90,18 +110,39 @@ class EditableProductPhotoAdapter(
                 val currentPosition = adapterPosition
                 if (currentPosition != RecyclerView.NO_POSITION) onRemove(photos[currentPosition])
             }
+            val primary = isPrimary(item)
+            bindPrimaryButton(item, primary)
             when (item) {
                 is EditableProductPhoto.Pending -> {
-                    badge.setText(R.string.product_photo_pending)
+                    badge.setText(if (primary) R.string.product_photo_primary_pending else R.string.product_photo_pending)
                     badge.visibility = View.VISIBLE
                     showPhoto(item.preview)
                 }
                 is EditableProductPhoto.Existing -> {
                     badge.setText(R.string.product_photo_primary)
-                    badge.visibility = if (item.photo.isPrimary) View.VISIBLE else View.GONE
+                    badge.visibility = if (primary) View.VISIBLE else View.GONE
                     val reference = item.photo.downloadReference ?: return
                     cache.get(reference)?.let(::showPhoto) ?: loadExisting(item, reference)
                 }
+            }
+        }
+
+        private fun bindPrimaryButton(item: EditableProductPhoto, primary: Boolean) {
+            val onSetPrimary = onSetPrimary
+            if (onSetPrimary == null || !item.canBePrimary) {
+                primaryButton.visibility = View.GONE
+                primaryButton.setOnClickListener(null)
+                return
+            }
+            primaryButton.visibility = View.VISIBLE
+            primaryButton.setImageResource(if (primary) R.drawable.ic_star else R.drawable.ic_star_outline)
+            primaryButton.contentDescription = itemView.context.getString(
+                if (primary) R.string.product_photo_is_primary else R.string.product_photo_make_primary
+            )
+            primaryButton.isEnabled = !primary
+            primaryButton.setOnClickListener {
+                val currentPosition = adapterPosition
+                if (currentPosition != RecyclerView.NO_POSITION) onSetPrimary(photos[currentPosition])
             }
         }
 
@@ -110,6 +151,7 @@ class EditableProductPhotoAdapter(
             loadJob = null
             boundKey = null
             remove.setOnClickListener(null)
+            primaryButton.setOnClickListener(null)
             showPlaceholder()
         }
 
@@ -134,7 +176,7 @@ class EditableProductPhotoAdapter(
         }
 
         private fun showPlaceholder() {
-            val padding = (34 * itemView.resources.displayMetrics.density).toInt()
+            val padding = (28 * itemView.resources.displayMetrics.density).toInt()
             image.setPadding(padding, padding, padding, padding)
             image.scaleType = ImageView.ScaleType.CENTER_INSIDE
             image.setImageResource(R.drawable.ic_photo_placeholder)

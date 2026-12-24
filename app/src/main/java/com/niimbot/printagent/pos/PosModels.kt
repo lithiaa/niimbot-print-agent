@@ -34,6 +34,7 @@ data class PosProduct(
     @SerialName("primary_supplier") val primarySupplier: PosSupplier? = null,
     val suppliers: List<PosSupplier> = emptyList(),
     val photos: List<PosProductPhoto> = emptyList(),
+    val videos: List<PosProductVideo> = emptyList(),
     @SerialName("stok_minimum") val stokMinimum: Int = 0,
     @SerialName("stok_status") @JsonNames("status") val stokStatus: String? = null,
     val deskripsi: String? = null,
@@ -68,6 +69,13 @@ data class PosProduct(
                 }
             }.sortedByDescending { it.isPrimary }
         }
+
+    /**
+     * Supplier printed on the label: the legacy `supplier` field, else the primary supplier, else the
+     * first linked supplier. Products linked only through `suppliers` have a null `supplier`.
+     */
+    val labelSupplier: PosSupplier?
+        get() = supplier ?: primarySupplier ?: displaySuppliers.firstOrNull()
 }
 
 @Serializable
@@ -83,6 +91,34 @@ data class PosProductPhoto(
     val downloadReference: String?
         get() = fotoUrl?.trim()?.takeIf { it.isNotEmpty() }
 }
+
+@Serializable
+data class PosProductVideo(
+    val id: Long? = null,
+    val filename: String? = null,
+    @SerialName("video_url") val videoUrl: String? = null,
+    @SerialName("thumbnail_url") val thumbnailUrl: String? = null,
+    @SerialName("durasi_detik") val durasiDetik: Double? = null,
+    @SerialName("ukuran_bytes") val ukuranBytes: Long? = null,
+    @SerialName("mime_type") val mimeType: String? = null,
+    @SerialName("created_at") val createdAt: String? = null
+) {
+    val playReference: String?
+        get() = videoUrl?.trim()?.takeIf { it.isNotEmpty() }
+
+    val durationMs: Long?
+        get() = durasiDetik?.let { (it * 1000).toLong() }
+}
+
+/** A video file ready to upload, already within [PosVideoRules] limits. */
+data class PosVideoUpload(
+    val file: java.io.File,
+    val mediaType: String,
+    val fileName: String,
+    val durationMs: Long,
+    /** JPEG poster frame shown before the video plays; optional for the backend. */
+    val thumbnailJpeg: ByteArray?
+)
 
 data class PosPhotoUpload(
     val bytes: ByteArray,
@@ -161,7 +197,10 @@ data class PosSupplier(
     val email: String? = null,
     @SerialName("jumlah_barang") val jumlahBarang: Int = 0,
     @SerialName("jumlah_masuk_kumulatif") val jumlahMasukKumulatif: Int = 0,
-    @SerialName("is_primary") val isPrimary: Boolean = false
+    @SerialName("is_primary") val isPrimary: Boolean = false,
+    /** Unit price of this supplier's most recent priced stock-in for the product (null if never priced). */
+    @SerialName("harga_terakhir") val hargaTerakhir: Long? = null,
+    @SerialName("tanggal_masuk_terakhir") val tanggalMasukTerakhir: String? = null
 ) {
     val displayName: String
         get() = namaSupplier?.trim()?.takeIf { it.isNotEmpty() }
@@ -217,7 +256,45 @@ internal data class PosStockAdjustmentRequest(
     @SerialName("barang_id") val barangId: Long,
     @SerialName("jumlah") val jumlah: Int,
     @SerialName("harga_satuan") val hargaSatuan: Long,
-    val keterangan: String
+    val keterangan: String,
+    /** Only for stock-in; omitted from the JSON when null (encodeDefaults is off). */
+    @SerialName("supplier_id") val supplierId: Long? = null
+)
+
+/** One row of `GET /api/stok/riwayat`. */
+@Serializable
+data class PosStockHistoryEntry(
+    val id: Long,
+    val tanggal: String? = null,
+    @SerialName("created_at") val createdAt: String? = null,
+    val sku: String? = null,
+    @SerialName("nama_barang") val namaBarang: String? = null,
+    @SerialName("supplier_id") val supplierId: Long? = null,
+    @SerialName("supplier_nama") val supplierNama: String? = null,
+    val supplier: String? = null,
+    val jenis: String? = null,
+    val jumlah: Int = 0,
+    @SerialName("harga_satuan") val hargaSatuan: Long? = null,
+    @SerialName("total_harga") val totalHarga: Long? = null,
+    val keterangan: String? = null,
+    val user: String? = null
+) {
+    /** Name of the supplier recorded on the transaction itself, not the product's current supplier. */
+    val recordedSupplierName: String?
+        get() = supplierNama?.trim()?.takeIf { it.isNotEmpty() }
+}
+
+@Serializable
+data class PosStockHistoryPage(
+    val total: Int = 0,
+    val page: Int = 1,
+    val limit: Int = 0,
+    val data: List<PosStockHistoryEntry> = emptyList()
+)
+
+@Serializable
+internal data class PosProductSupplierLinkRequest(
+    @SerialName("supplier_id") val supplierId: Long
 )
 
 @Serializable

@@ -59,6 +59,7 @@
                             android:layout_height="wrap_content"
                             android:contentDescription="@string/label_size_description"
                             android:inputType="none"
+                            android:singleLine="true"
                             android:minHeight="56dp"
                             android:paddingStart="16dp"
                             android:paddingEnd="8dp"
@@ -82,6 +83,7 @@
                             android:layout_height="wrap_content"
                             android:contentDescription="@string/label_design_description"
                             android:inputType="none"
+                            android:singleLine="true"
                             android:minHeight="56dp"
                             android:paddingStart="16dp"
                             android:paddingEnd="8dp"
@@ -108,16 +110,21 @@
                         android:hint="@string/label_sku"
                         app:helperText="@string/label_sku_auto_help">
 
-                        <com.google.android.material.textfield.TextInputEditText
+                        <AutoCompleteTextView
                             android:id="@+id/et_label_sku"
-                            style="@style/Widget.LithiaLabelPrinter.FormEditText"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
+                            android:completionThreshold="2"
                             android:contentDescription="@string/label_sku_description"
                             android:imeOptions="actionNext"
                             android:inputType="textCapCharacters"
                             android:maxLines="1"
-                            android:minHeight="48dp" />
+                            android:minHeight="48dp"
+                            android:paddingStart="16dp"
+                            android:paddingEnd="16dp"
+                            android:popupBackground="@color/surface"
+                            android:textColor="@color/text_primary"
+                            android:textSize="16sp" />
                     </com.google.android.material.textfield.TextInputLayout>
 
                     <com.google.android.material.button.MaterialButton
@@ -128,17 +135,69 @@
                         android:layout_gravity="top"
                         android:layout_marginStart="8dp"
                         android:contentDescription="@string/label_scan_sku"
-                        android:insetTop="0dp"
-                        android:insetBottom="0dp"
                         android:minWidth="0dp"
                         android:padding="0dp"
-                        app:cornerRadius="16dp"
                         app:icon="@drawable/ic_label_action"
                         app:iconGravity="textStart"
                         app:iconPadding="0dp"
                         app:iconSize="24dp"
                         app:iconTint="@color/primary" />
                 </LinearLayout>
+
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/card_label_existing_product"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:visibility="gone"
+                    app:cardBackgroundColor="@color/surface"
+                    app:cardCornerRadius="16dp"
+                    app:cardElevation="0dp"
+                    app:strokeColor="@color/primary"
+                    app:strokeWidth="1dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:padding="14dp">
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="@string/label_existing_product_title"
+                            android:textColor="@color/primary"
+                            android:textSize="13sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/tv_label_existing_product_name"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:ellipsize="end"
+                            android:maxLines="2"
+                            android:textColor="@color/text_primary"
+                            android:textSize="16sp"
+                            android:textStyle="bold" />
+
+                        <androidx.recyclerview.widget.RecyclerView
+                            android:id="@+id/rv_label_existing_product_photos"
+                            android:layout_width="match_parent"
+                            android:layout_height="140dp"
+                            android:layout_marginTop="10dp"
+                            android:clipToPadding="false"
+                            android:overScrollMode="never" />
+
+                        <TextView
+                            android:id="@+id/tv_label_existing_product_photo_hint"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="13sp" />
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
 
                 <com.google.android.material.textfield.TextInputLayout
                     android:id="@+id/til_label_nama"
@@ -208,6 +267,7 @@
                             android:layout_height="wrap_content"
                             android:contentDescription="@string/label_supplier_code_description"
                             android:inputType="none"
+                            android:singleLine="true"
                             android:maxLines="1"
                             android:minHeight="60dp"
                             android:paddingStart="16dp"
@@ -392,7 +452,7 @@
                         <androidx.recyclerview.widget.RecyclerView
                             android:id="@+id/rv_label_product_photos"
                             android:layout_width="match_parent"
-                            android:layout_height="148dp"
+                            android:layout_height="120dp"
                             android:layout_marginTop="10dp"
                             android:clipToPadding="false"
                             android:overScrollMode="never"
@@ -400,8 +460,8 @@
 
                         <FrameLayout
                             android:id="@+id/label_product_photo_empty"
-                            android:layout_width="148dp"
-                            android:layout_height="148dp"
+                            android:layout_width="120dp"
+                            android:layout_height="120dp"
                             android:layout_gravity="center_horizontal"
                             android:layout_marginTop="10dp"
                             android:background="@color/surface_variant">
@@ -410,7 +470,7 @@
                                 android:layout_width="match_parent"
                                 android:layout_height="match_parent"
                                 android:contentDescription="@string/product_photo_description"
-                                android:padding="34dp"
+                                android:padding="28dp"
                                 android:scaleType="centerInside"
                                 android:src="@drawable/ic_photo_placeholder" />
                         </FrameLayout>
@@ -433,13 +493,11 @@
                             <com.google.android.material.button.MaterialButton
                                 android:id="@+id/btn_label_photo_camera"
                                 style="@style/Widget.LithiaLabelPrinter.Button.Outlined"
-                                android:layout_width="48dp"
-                                android:layout_height="48dp"
+                                android:layout_width="@dimen/icon_button_size"
+                                android:layout_height="wrap_content"
                                 android:contentDescription="@string/product_photo_from_camera"
                                 android:insetLeft="0dp"
-                                android:insetTop="0dp"
                                 android:insetRight="0dp"
-                                android:insetBottom="0dp"
                                 android:minWidth="0dp"
                                 android:padding="12dp"
                                 android:text=""
@@ -451,14 +509,12 @@
                             <com.google.android.material.button.MaterialButton
                                 android:id="@+id/btn_label_photo_gallery"
                                 style="@style/Widget.LithiaLabelPrinter.Button.Outlined"
-                                android:layout_width="48dp"
-                                android:layout_height="48dp"
+                                android:layout_width="@dimen/icon_button_size"
+                                android:layout_height="wrap_content"
                                 android:layout_marginStart="8dp"
                                 android:contentDescription="@string/product_photo_from_gallery_multiple"
                                 android:insetLeft="0dp"
-                                android:insetTop="0dp"
                                 android:insetRight="0dp"
-                                android:insetBottom="0dp"
                                 android:minWidth="0dp"
                                 android:padding="12dp"
                                 android:text=""
@@ -533,7 +589,6 @@
                         android:minHeight="44dp"
                         android:text="@string/reset_label_form"
                         android:textColor="@color/error"
-                        app:cornerRadius="12dp"
                         app:icon="@drawable/ic_delete"
                         app:iconTint="@color/error"
                         app:strokeColor="@color/error" />
@@ -547,7 +602,6 @@
                         android:contentDescription="@string/create_and_print_description"
                         android:minHeight="44dp"
                         android:text="@string/create_and_print"
-                        app:cornerRadius="12dp"
                         app:icon="@drawable/ic_printer" />
                 </LinearLayout>
 

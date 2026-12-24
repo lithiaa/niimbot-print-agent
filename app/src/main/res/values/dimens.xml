@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Widest a screen's content may grow; landscape tablets center it instead of stretching. -->
+    <dimen name="content_max_width">1080dp</dimen>
+    <!-- Standard control heights so buttons look the same on every screen. -->
+    <dimen name="button_height">44dp</dimen>
+    <dimen name="button_height_compact">40dp</dimen>
+    <dimen name="icon_button_size">44dp</dimen>
+    <dimen name="screen_padding">16dp</dimen>
+    <!-- Photo square on each Info Barang row; also sets the size of the downloaded preview. -->
+    <dimen name="product_list_photo_size">84dp</dimen>
+</resources>

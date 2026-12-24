@@ -4,6 +4,9 @@
         name="product_photo_capture"
         path="product-photo-capture/" />
     <cache-path
+        name="product_video_capture"
+        path="product-video-capture/" />
+    <cache-path
         name="app_updates"
         path="app-updates/" />
 </paths>

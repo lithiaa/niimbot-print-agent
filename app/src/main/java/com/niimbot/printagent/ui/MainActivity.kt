@@ -1,5 +1,6 @@
 package com.niimbot.printagent.ui
 
+import android.content.Context
 import android.content.Intent
 import android.content.ActivityNotFoundException
 import android.os.Bundle
@@ -62,6 +63,10 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(AppAppearance.wrap(newBase))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
@@ -82,25 +87,23 @@ class MainActivity : AppCompatActivity() {
     }
 
     private val PERMISSION_REQUEST_CODE = 1001
+    private val STATE_SELECTED_NAV = "selected_nav_item"
 
+    /**
+     * Requests only permissions declared in the manifest. The printer list comes from bonded devices,
+     * so no Bluetooth scan or location permission is needed; requesting undeclared permissions makes
+     * Android deny them instantly, which used to keep the print service (and its HTTP server) stopped.
+     */
     private fun checkAndRequestPermissions() {
         val requiredPermissions = mutableListOf<String>()
-        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             requiredPermissions.add(Manifest.permission.BLUETOOTH_CONNECT)
-            requiredPermissions.add(Manifest.permission.BLUETOOTH_SCAN)
         }
-        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             requiredPermissions.add(Manifest.permission.POST_NOTIFICATIONS)
         }
-        
-        // Always request location for BLE scanning on some vendors
-        requiredPermissions.add(Manifest.permission.ACCESS_FINE_LOCATION)
-        requiredPermissions.add(Manifest.permission.ACCESS_COARSE_LOCATION)
 
-        val missingPermissions = requiredPermissions.filter {
-            ContextCompat.checkSelfPermission(this, it) != PackageManager.PERMISSION_GRANTED
-        }
-
+        val missingPermissions = requiredPermissions.filterNot(::isGranted)
         if (missingPermissions.isNotEmpty()) {
             ActivityCompat.requestPermissions(this, missingPermissions.toTypedArray(), PERMISSION_REQUEST_CODE)
         } else {
@@ -110,15 +113,20 @@ class MainActivity : AppCompatActivity() {
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        if (requestCode == PERMISSION_REQUEST_CODE) {
-            // Check if all permissions were granted
-            if (grantResults.isNotEmpty() && grantResults.all { it == PackageManager.PERMISSION_GRANTED }) {
-                startPrintService()
-            } else {
-                Log.w("MainActivity", "Permissions not fully granted, service not started.")
-            }
+        if (requestCode != PERMISSION_REQUEST_CODE) return
+        // Notifications are optional; the connectedDevice foreground service only needs Bluetooth.
+        if (canStartPrintService()) {
+            startPrintService()
+        } else {
+            Log.w("MainActivity", "Bluetooth permission denied, print service not started.")
         }
     }
+
+    private fun canStartPrintService(): Boolean =
+        Build.VERSION.SDK_INT < Build.VERSION_CODES.S || isGranted(Manifest.permission.BLUETOOTH_CONNECT)
+
+    private fun isGranted(permission: String): Boolean =
+        ContextCompat.checkSelfPermission(this, permission) == PackageManager.PERMISSION_GRANTED
 
     private fun setupBottomNavigation(savedInstanceState: Bundle?) {
         bottomNav.setOnItemSelectedListener { item ->
@@ -133,32 +141,44 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        // Default to dashboard on first launch
         if (savedInstanceState == null) {
+            // Default to dashboard on first launch
             bottomNav.selectedItemId = R.id.nav_dashboard
+        } else {
+            // Recreated (process death or config change): FragmentManager restores the page itself,
+            // but the header title and the Label button highlight are plain view state, so reapply them.
+            applyDestinationChrome(savedInstanceState.getInt(STATE_SELECTED_NAV, R.id.nav_dashboard))
         }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putInt(STATE_SELECTED_NAV, bottomNav.selectedItemId)
+    }
+
+    private fun applyDestinationChrome(itemId: Int) {
+        val title = when (itemId) {
+            R.id.nav_dashboard -> R.string.dashboard_header_title
+            R.id.nav_printer -> R.string.printer_title
+            R.id.nav_product_info -> R.string.product_info_title
+            R.id.nav_label -> R.string.create_label_nav
+            R.id.nav_settings -> R.string.settings_title
+            else -> return
+        }
+        pageHeaderTitle.setText(title)
+        labelNavButton.isSelected = itemId == R.id.nav_label
     }
 
     private fun showDestination(itemId: Int): Boolean {
         val fragment = when (itemId) {
-            R.id.nav_dashboard -> DashboardFragment().also {
-                pageHeaderTitle.setText(R.string.dashboard_header_title)
-            }
-            R.id.nav_printer -> PrinterFragment().also {
-                pageHeaderTitle.setText(R.string.printer_title)
-            }
-            R.id.nav_product_info -> ProductInfoFragment().also {
-                pageHeaderTitle.setText(R.string.product_info_title)
-            }
-            R.id.nav_label -> LabelFragment().also {
-                pageHeaderTitle.setText(R.string.create_label_nav)
-            }
-            R.id.nav_settings -> SettingsFragment().also {
-                pageHeaderTitle.setText(R.string.settings_title)
-            }
+            R.id.nav_dashboard -> DashboardFragment()
+            R.id.nav_printer -> PrinterFragment()
+            R.id.nav_product_info -> ProductInfoFragment()
+            R.id.nav_label -> LabelFragment()
+            R.id.nav_settings -> SettingsFragment()
             else -> return false
         }
-        labelNavButton.isSelected = itemId == R.id.nav_label
+        applyDestinationChrome(itemId)
         supportFragmentManager.popBackStack(
             null,
             androidx.fragment.app.FragmentManager.POP_BACK_STACK_INCLUSIVE

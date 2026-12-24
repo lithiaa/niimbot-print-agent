@@ -34,4 +34,52 @@ class LabelPrefillContractTest {
         assertEquals("SUP-7", result.supplierCode)
         assertEquals("Supplier Utama - SUP-7", result.supplierDisplay)
     }
+
+    @Test
+    fun `supplier linked only through the suppliers list fills the form`() {
+        val product = PosProduct(
+            sku = "SKU-2",
+            nama = "Teh",
+            hargaBeli = 5_000,
+            hargaJual = 8_000,
+            suppliers = listOf(
+                PosSupplier(id = 3, namaSupplier = "Supplier Lain", kodeSupplier = "SUP-3"),
+                PosSupplier(id = 9, namaSupplier = "Supplier Utama", kodeSupplier = "SUP-9", isPrimary = true)
+            )
+        )
+
+        val result = LabelPrefillContract.fromProduct(product)
+
+        assertEquals(9L, result.supplierId)
+        assertEquals("SUP-9", result.supplierCode)
+        assertEquals("Supplier Utama - SUP-9", result.supplierDisplay)
+    }
+
+    @Test
+    fun `primary supplier field is used when the legacy supplier is missing`() {
+        val product = PosProduct(
+            sku = "SKU-3",
+            nama = "Gula",
+            hargaBeli = 10_000,
+            hargaJual = 13_000,
+            primarySupplierId = 4,
+            primarySupplier = PosSupplier(id = 4, namaSupplier = "Toko Gula", kodeSupplier = "TG")
+        )
+
+        val result = LabelPrefillContract.fromProduct(product)
+
+        assertEquals(4L, result.supplierId)
+        assertEquals("Toko Gula - TG", result.supplierDisplay)
+    }
+
+    @Test
+    fun `product without any supplier leaves the field empty`() {
+        val result = LabelPrefillContract.fromProduct(
+            PosProduct(sku = "SKU-4", nama = "Garam", hargaBeli = 1_000, hargaJual = 2_000)
+        )
+
+        assertEquals(null, result.supplierId)
+        assertEquals("", result.supplierCode)
+        assertEquals("", result.supplierDisplay)
+    }
 }

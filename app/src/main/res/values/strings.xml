@@ -11,7 +11,7 @@
     <string name="printer_status">Status Printer</string>
     <string name="printer_status_uppercase">STATUS PRINTER</string>
     <string name="dashboard_pos_statistics">Statistik Barang POS</string>
-    <string name="dashboard_statistics_loading">Memuat statistik terbaruâ€¦</string>
+    <string name="dashboard_statistics_loading">Memuat statistik terbaru…</string>
     <string name="dashboard_statistics_updated">Diperbarui pukul %1$s</string>
     <string name="dashboard_statistics_not_found">Statistik barang belum tersedia.</string>
     <string name="dashboard_statistics_retry">Coba lagi</string>
@@ -66,10 +66,7 @@
     <string name="product_page_previous">Sebelumnya</string>
     <string name="product_page_next">Berikutnya</string>
     <string name="product_edit">Ubah</string>
-    <string name="product_detail_action">Lihat detail</string>
-    <string name="product_detail_short">Detail</string>
     <string name="product_print_label">Cetak Label</string>
-    <string name="product_print_short">Cetak</string>
     <string name="product_detail_title">Detail Barang</string>
     <string name="product_detail_back">Kembali</string>
     <string name="product_detail_information">Informasi barang</string>
@@ -80,8 +77,8 @@
     <string name="product_brand">Merek</string>
     <string name="product_supplier">Supplier</string>
     <string name="product_prices">Harga</string>
-    <string name="product_detail_price_value">Modal Rp %1$s Â· Jual Rp %2$s Â· Kode %3$s</string>
-    <string name="product_detail_price_masked">Modal â€¢â€¢â€¢â€¢â€¢â€¢ Â· Jual Rp %1$s Â· Kode â€¢â€¢â€¢â€¢</string>
+    <string name="product_detail_price_value">Modal Rp %1$s · Jual Rp %2$s · Kode %3$s</string>
+    <string name="product_detail_price_masked">Modal •••••• · Jual Rp %1$s · Kode ••••</string>
     <string name="product_cost_show">Tampilkan harga modal</string>
     <string name="product_cost_hide">Sembunyikan harga modal</string>
     <string name="product_min_stock">Stok minimum</string>
@@ -101,7 +98,7 @@
     <string name="product_stock_out_updated">Stok barang berhasil dikurangi.</string>
     <string name="product_delete">Hapus Barang</string>
     <string name="product_delete_title">Hapus barang?</string>
-    <string name="product_delete_message">Untuk menghapus â€œ%2$sâ€, ketik ulang SKU %1$s. Tindakan ini tidak dapat dibatalkan.</string>
+    <string name="product_delete_message">Untuk menghapus “%2$s”, ketik ulang SKU %1$s. Tindakan ini tidak dapat dibatalkan.</string>
     <string name="product_delete_sku">Ketik ulang SKU</string>
     <string name="product_delete_sku_description">Ketik ulang SKU barang untuk mengonfirmasi penghapusan</string>
     <string name="product_delete_sku_required">SKU wajib diisi.</string>
@@ -120,31 +117,66 @@
     <string name="product_photo_pending">Baru</string>
     <string name="product_photo_remove_item">Hapus foto ini</string>
     <string name="product_photo_from_gallery_multiple">Pilih beberapa foto dari galeri</string>
-    <string name="product_photo_batch_help">Pilih beberapa foto sekaligus dari galeri, atau tambahkan satu per satu dari kamera. Maksimum 5 MiB per foto.</string>
-    <string name="product_photo_batch_loading">Memproses foto yang dipilihÃ¢â‚¬Â¦</string>
+    <string name="product_photo_batch_help">Pilih beberapa foto sekaligus dari galeri, atau tambahkan satu per satu dari kamera. Maksimum 10 MiB per foto.</string>
+    <string name="product_photo_batch_loading">Memproses foto yang dipilih…</string>
     <string name="product_photo_some_invalid">%1$d foto ditambahkan; %2$d foto dilewati karena tidak valid.</string>
     <plurals name="product_photo_selected_count">
         <item quantity="one">%1$d foto siap diunggah.</item>
         <item quantity="other">%1$d foto siap diunggah.</item>
     </plurals>
     <plurals name="product_photo_edit_count">
-        <item quantity="one">%1$d foto akan tersimpan.</item>
-        <item quantity="other">%1$d foto akan tersimpan.</item>
+        <item quantity="one">%1$d foto akan tersimpan. Ketuk ikon bintang untuk memilih foto utama.</item>
+        <item quantity="other">%1$d foto akan tersimpan. Ketuk ikon bintang untuk memilih foto utama.</item>
     </plurals>
-    <string name="product_photo_help">JPEG, PNG, atau WebP, maksimum 5 MiB. Foto otomatis dipotong menjadi 1:1 sebelum diunggah.</string>
+    <string name="product_photo_help">JPEG, PNG, atau WebP, maksimum 10 MiB. Foto otomatis dipotong menjadi 1:1 sebelum diunggah.</string>
     <string name="product_photo_load_failed">Foto barang tidak dapat ditampilkan.</string>
     <string name="product_photo_update_failed">Informasi barang tersimpan, tetapi foto gagal diperbarui: %1$s</string>
     <string name="label_photo_upload_failed">Barang dan stok tersimpan, tetapi foto gagal diunggah. Label tetap dimasukkan ke antrean: %1$s</string>
     <string name="product_photo_description">Foto barang</string>
     <string name="product_photos">Foto barang</string>
     <string name="product_photo_primary">Utama</string>
+    <string name="product_photo_primary_pending">Utama · Baru</string>
+    <string name="product_photo_make_primary">Jadikan foto utama</string>
+    <string name="product_photo_is_primary">Foto utama</string>
+    <string name="product_photo_primary_set">Foto utama diperbarui.</string>
+    <string name="product_photo_primary_update_failed">Barang tersimpan, tetapi foto utama gagal diatur: %1$s</string>
+    <string name="product_photo_primary_set_failed">Foto utama gagal diatur: %1$s</string>
+    <string name="product_photo_primary_not_identified">foto baru tidak dapat dikenali setelah diunggah.</string>
     <string name="product_photo_item_description">Foto barang %1$d</string>
     <string name="product_photo_fullscreen_description">Foto barang %1$d dalam layar penuh</string>
     <string name="product_photo_fullscreen_close">Tutup foto layar penuh</string>
     <string name="product_photo_download">Unduh</string>
     <string name="product_photo_download_success">Foto berhasil disimpan.</string>
     <string name="product_photo_download_failed">Foto gagal disimpan.</string>
-    <string name="product_supplier_primary_value">%1$s (utama)</string>
+    <!-- Supplier barang & riwayat harga -->
+    <string name="product_supplier_add">Tambah</string>
+    <string name="product_supplier_add_title">Tambah supplier ke barang</string>
+    <string name="product_supplier_add_none">Semua supplier sudah terhubung ke barang ini.</string>
+    <string name="product_supplier_added">Supplier ditambahkan ke barang.</string>
+    <string name="product_supplier_empty">Belum ada supplier.</string>
+    <string name="product_supplier_primary_badge">Utama</string>
+    <string name="product_supplier_last_price">Harga terakhir Rp %1$s</string>
+    <string name="product_supplier_last_price_masked">Harga terakhir Rp ••••••</string>
+    <string name="product_supplier_no_price">Belum ada harga beli tercatat</string>
+    <string name="product_supplier_total_in">Total masuk %1$d %2$s</string>
+    <string name="product_supplier_open_history">Lihat riwayat harga %1$s</string>
+    <string name="product_supplier_remove_description">Lepas supplier %1$s</string>
+    <string name="product_supplier_remove_title">Lepas supplier?</string>
+    <string name="product_supplier_remove_message">%1$s akan dilepas dari barang ini. Riwayat stok dan harga dari supplier ini tetap tersimpan.</string>
+    <string name="product_supplier_remove_primary_note">Ini supplier utama. Supplier utama akan dipindah otomatis ke supplier dengan barang masuk terbanyak.</string>
+    <string name="product_supplier_remove_confirm">Lepas</string>
+    <string name="product_supplier_not_linked">Supplier ini sudah tidak terhubung ke barang. Data dimuat ulang.</string>
+    <string name="product_supplier_removed">Supplier dilepas dari barang.</string>
+    <string name="product_price_history">Riwayat Harga</string>
+    <string name="product_price_history_title">Riwayat Harga Beli</string>
+    <string name="product_price_history_title_supplier">Riwayat Harga · %1$s</string>
+    <string name="product_price_history_empty">Belum ada stok masuk yang tercatat.</string>
+    <string name="product_price_history_row_meta">%1$s · %2$d %3$s</string>
+    <string name="product_price_history_footer">Menampilkan %1$d transaksi terbaru dari %2$d.</string>
+    <string name="product_price_history_no_supplier">Tanpa supplier</string>
+    <string name="product_stock_supplier">Supplier pengirim</string>
+    <string name="product_stock_supplier_required">Pilih supplier pengirim barang.</string>
+    <string name="close">Tutup</string>
     <plurals name="product_photo_count">
         <item quantity="one">%1$d foto</item>
         <item quantity="other">%1$d foto</item>
@@ -155,6 +187,32 @@
     <string name="product_min_stock_invalid">Stok minimum harus berupa angka nol atau lebih.</string>
     <string name="product_update_success">Data barang Sistem berhasil diperbarui.</string>
     <string name="product_create_success">Barang berhasil ditambahkan.</string>
+    <!-- Product videos -->
+    <string name="product_videos">Video barang</string>
+    <string name="product_video_optional">Video barang (opsional)</string>
+    <string name="product_video_help">Maks. 3 video, masing-masing 30 detik dan 50 MB. Video besar otomatis dikompres ke 720p.</string>
+    <string name="product_video_record">Rekam video</string>
+    <string name="product_video_pick">Pilih video dari galeri</string>
+    <string name="product_video_description">Video barang</string>
+    <string name="product_video_item_description">Putar video barang %1$d</string>
+    <string name="product_video_new_badge">Baru</string>
+    <string name="product_video_remove">Hapus video</string>
+    <string name="product_video_close">Tutup video</string>
+    <string name="product_video_play_failed">Video tidak dapat diputar. Periksa jaringan atau coba lagi.</string>
+    <string name="product_video_preparing">Memproses video…</string>
+    <string name="product_video_compressing">Mengompres video… %1$d%%</string>
+    <string name="product_video_too_long">Video terlalu panjang (%1$s). Maksimal 30 detik.</string>
+    <string name="product_video_too_large">Video tetap terlalu besar setelah dikompres (%1$s MB). Maksimal 50 MB.</string>
+    <string name="product_video_unsupported">Video ini tidak dapat diproses. Coba video lain atau rekam ulang.</string>
+    <string name="product_video_limit_reached">Maksimal 3 video per barang. Hapus salah satu video dulu.</string>
+    <string name="product_video_camera_unavailable">Aplikasi kamera untuk merekam video tidak tersedia.</string>
+    <string name="product_video_still_preparing">Tunggu video selesai diproses sebelum menyimpan.</string>
+    <string name="product_video_uploading">Mengunggah video %1$d dari %2$d…</string>
+    <string name="product_video_update_failed">Barang tersimpan, tetapi video gagal diperbarui: %1$s</string>
+    <plurals name="product_video_count">
+        <item quantity="one">%d video</item>
+        <item quantity="other">%d video</item>
+    </plurals>
     <string name="product_create_photo_failed">Barang berhasil ditambahkan, tetapi foto gagal diunggah: %1$s</string>
     <string name="product_not_found">Barang tidak lagi ditemukan di Sistem.</string>
     <string name="paired_printer">Status Printer</string>
@@ -164,27 +222,99 @@
     <string name="battery_level">Baterai</string>
     <string name="scan_devices">Pindai Perangkat</string>
     <string name="test_print">Uji Cetak</string>
-    <string name="buyer_notice_button">Peringatan</string>
+    <string name="buyer_notice_button">Label Peringatan</string>
     <string name="buyer_notice_preview_title">Pratinjau peringatan pembeli</string>
     <string name="buyer_notice_preview_description">Pratinjau label peringatan unboxing dan permohonan review Shopee</string>
-    <string name="buyer_notice_print_details">Ukuran: 50 Ã— 30 mm\nJumlah label: 1</string>
-    <string name="buyer_notice_queue_size">Label 50 Ã— 30 mm</string>
+    <string name="buyer_notice_print_details">Ukuran: 50 × 30 mm\nJumlah label: 1</string>
+    <string name="buyer_notice_queue_size">Label 50 × 30 mm</string>
     <string name="buyer_notice_queue_description">Peringatan unboxing &amp; review Shopee</string>
-    <string name="printer_action_help">Uji cetak aktif setelah printer terhubung; preview peringatan selalu tersedia</string>
+    <string name="printer_quick_print_title">Uji cetak</string>
+    <string name="printer_action_help">Aktif setelah printer terhubung. Label Peringatan dan Resi PDF ada di Dasbor.</string>
+    <string name="dashboard_feature_supplier_orders">Pesanan Supplier</string>
+    <string name="dashboard_feature_product_frame">Bingkai Foto</string>
+    <string name="dashboard_feature_buyer_notice">Label Peringatan</string>
+    <string name="dashboard_feature_pdf_receipt">Resi PDF</string>
+    <string name="dashboard_feature_activity_log">Log Aktivitas</string>
+    <string name="dashboard_feature_price_list">Price List</string>
+    <string name="price_list_title">Price List</string>
+    <string name="price_list_loading">Memuat price list…</string>
+    <string name="price_list_search_hint">Cari nomor part, nama, atau model</string>
+    <string name="price_list_scan">Pindai nomor part</string>
+    <string name="price_list_all_sources">Semua</string>
+    <string name="price_list_source_chip">%1$s (%2$s)</string>
+    <string name="price_list_summary">%1$s item · %2$d sumber</string>
+    <string name="price_list_result_count">%1$s hasil</string>
+    <string name="price_list_empty">Belum ada price list di Sistem.</string>
+    <string name="price_list_search_empty">Tidak ada part yang cocok dengan \"%1$s\".</string>
+    <string name="price_list_not_supported">Server Sistem belum mendukung price list. Hubungi admin untuk memperbarui server.</string>
+    <string name="price_list_load_more_failed">Halaman berikutnya gagal dimuat: %1$s</string>
+    <string name="price_list_effective">berlaku %1$s</string>
+    <string name="price_list_in_pos">Di Sistem · stok %1$d</string>
+    <string name="price_list_detail_name">Nama</string>
+    <string name="price_list_detail_model">Model</string>
+    <string name="price_list_detail_alt_part">No. part lain</string>
+    <string name="price_list_detail_source">Sumber</string>
+    <string name="price_list_detail_price">Harga</string>
+    <string name="price_list_detail_previous">Harga sebelumnya</string>
+    <string name="price_list_detail_change">Perubahan</string>
+    <string name="price_list_detail_pos">Di Sistem</string>
+    <string name="price_list_detail_pos_value">%1$s · stok %2$d · harga jual %3$s</string>
+    <string name="price_list_detail_pos_none">Belum ada barang dengan SKU ini</string>
+    <string name="price_list_copy_part">Salin No. Part</string>
+    <string name="price_list_open_product">Buka Barang</string>
+    <string name="price_list_part_copied">Nomor part %1$s disalin.</string>
+    <string name="price_list_cost_hint">Harga = harga jual disarankan. Modal ≈ harga dikurangi potongan.</string>
+    <string name="price_list_cost_hint_off">Harga = harga jual disarankan. Perkiraan modal disembunyikan.</string>
+    <string name="price_list_discount_button">−%1$s</string>
+    <string name="price_list_discount_button_off">Modal</string>
+    <string name="price_list_discount_description">Atur potongan untuk perkiraan modal, sekarang %1$s</string>
+    <string name="price_list_cost_value">Modal ≈ %1$s</string>
+    <string name="price_list_discount_title">Potongan untuk modal</string>
+    <string name="price_list_discount_message">Harga di price list adalah harga jual yang disarankan. Isi potongan dari supplier untuk memperkirakan harga modal.</string>
+    <string name="price_list_discount_hint">Potongan (%)</string>
+    <string name="price_list_discount_helper">0–90%, boleh desimal seperti 19,5</string>
+    <string name="price_list_discount_invalid">Isi angka 0 sampai 90.</string>
+    <string name="price_list_discount_example">Contoh: harga %1$s → modal ≈ %2$s</string>
+    <string name="price_list_discount_hide">Sembunyikan</string>
+    <string name="price_list_discount_apply">Terapkan</string>
+    <string name="price_list_detail_cost">Perkiraan modal (−%1$s)</string>
+    <string name="price_list_detail_margin">Margin di harga jual Sistem</string>
+    <string name="price_list_detail_margin_value">%1$s (%2$s)</string>
     <string name="pdf_receipt_title">Cetak Resi PDF</string>
-    <string name="pdf_receipt_description">Pilih PDF resi Shopee format thermal. Semua halaman dicetak pada label 100 Ã— 150 mm.</string>
+    <string name="pdf_receipt_description">Pilih PDF resi format thermal. Semua halaman dicetak pada ukuran kertas yang dipilih (bawaan 100 × 150 mm).</string>
     <string name="pdf_receipt_choose">Pilih PDF Resi</string>
     <string name="pdf_receipt_preview_title">Pratinjau resi PDF</string>
     <string name="pdf_receipt_preview_description">Pratinjau halaman pertama resi PDF</string>
-    <string name="pdf_receipt_details">File: %1$s\nHalaman: %2$d\nUkuran cetak: 100 Ã— 150 mm\nSemua halaman akan dicetak.</string>
-    <string name="pdf_receipt_print">Cetak %1$d Halaman</string>
-    <string name="pdf_receipt_reading">Membaca PDFâ€¦</string>
+    <string name="pdf_receipt_details">File: %1$s\nHalaman: %2$d\nUkuran cetak: %3$s\nSemua halaman akan dicetak.</string>
+    <string name="pdf_receipt_paper">Ukuran kertas</string>
+    <string name="pdf_receipt_paper_hint">Samakan dengan ukuran gulungan label di printer. Resi diperkecil agar muat dan diputar bila arahnya berbeda.</string>
+    <string name="pdf_receipt_paper_custom">Lainnya…</string>
+    <string name="pdf_receipt_paper_custom_value">Lainnya: %1$d × %2$d</string>
+    <string name="pdf_receipt_paper_custom_title">Ukuran kertas lain</string>
+    <string name="pdf_receipt_paper_width">Lebar (mm)</string>
+    <string name="pdf_receipt_paper_height">Tinggi (mm)</string>
+    <string name="pdf_receipt_paper_width_helper">%1$d–%2$d mm, mengikuti lebar kepala printer</string>
+    <string name="pdf_receipt_paper_height_helper">%1$d–%2$d mm, panjang satu label</string>
+    <string name="pdf_receipt_paper_invalid">Lebar %1$d–%2$d mm dan tinggi %3$d–%4$d mm.</string>
+    <string name="pdf_receipt_paper_apply">Pakai Ukuran Ini</string>
+    <string name="pdf_receipt_print">Cetak %1$d Lembar</string>
+    <string name="pdf_receipt_copies">Jumlah salinan per halaman</string>
+    <string name="pdf_receipt_copies_description">Jumlah salinan tiap halaman resi, 1 sampai 20</string>
+    <string name="pdf_receipt_copies_decrease">Kurangi salinan</string>
+    <string name="pdf_receipt_copies_increase">Tambah salinan</string>
+    <string name="pdf_receipt_copies_total">%1$d halaman × %2$d = %3$d lembar</string>
+    <string name="pdf_receipt_reading">Membaca PDF…</string>
     <string name="pdf_receipt_invalid">PDF tidak dapat dibuka: %1$s</string>
     <string name="pdf_receipt_printer_required">Hubungkan printer sebelum mencetak PDF.</string>
-    <string name="pdf_receipt_started">Pencetakan %1$d halaman dimulai.</string>
-    <string name="pdf_receipt_notification_preparing">Menyiapkan PDF resiâ€¦</string>
-    <string name="pdf_receipt_notification_progress">Mencetak resi %1$d/%2$dâ€¦</string>
-    <string name="pdf_receipt_notification_complete">Resi selesai dicetak: %1$d halaman.</string>
+    <string name="pdf_receipt_started">Resi masuk antrean cetak: %1$d lembar. Statusnya ada di riwayat cetak (tab Printer).</string>
+    <string name="pdf_receipt_file_unavailable">File PDF tidak bisa dibuka lagi. Pilih ulang file dari Resi PDF.</string>
+    <string name="pdf_receipt_partial_failure">Berhenti setelah %1$d dari %2$d halaman tercetak: %3$s</string>
+    <string name="pdf_receipt_job_type">Resi · %1$s</string>
+    <string name="pdf_receipt_job_pages">%1$d halaman × %2$d salinan = %3$d lembar</string>
+    <string name="pdf_receipt_job_copies">%1$d salinan per halaman</string>
+    <string name="pdf_receipt_notification_preparing">Menyiapkan PDF resi…</string>
+    <string name="pdf_receipt_notification_progress">Mencetak resi %1$d/%2$d…</string>
+    <string name="pdf_receipt_notification_complete">Resi selesai dicetak: %1$d lembar.</string>
     <string name="pdf_receipt_notification_failed">Cetak resi gagal: %1$s</string>
     <string name="discovered_devices">Perangkat Ditemukan</string>
     <string name="printer_connection_type">Resolusi printer XPrinter</string>
@@ -193,7 +323,7 @@
     <string name="xprinter_pair_in_android_settings">Pasangkan Printer terlebih dahulu melalui Pengaturan Bluetooth Android, lalu muat ulang daftar ini.</string>
     <string name="printer_not_paired">Belum ada printer terpasang</string>
     <string name="printer_connected">Terhubung</string>
-    <string name="printer_connecting">Menghubungkanâ€¦</string>
+    <string name="printer_connecting">Menghubungkan…</string>
     <string name="printer_disconnected">Terputus</string>
     <string name="printer_battery_unavailable">Tidak tersedia</string>
     <string name="printer_pair_success">Terhubung dengan %1$s</string>
@@ -206,14 +336,37 @@
     <string name="no_jobs">Belum ada tugas cetak</string>
     <string name="job_cancel_action">Batalkan</string>
     <string name="job_cancel_title">Batalkan cetak?</string>
-    <string name="job_cancel_message">Label â€œ%1$sâ€ masih menunggu dalam antrean dan belum dikirim ke printer.</string>
+    <string name="job_cancel_message">Label “%1$s” masih menunggu dalam antrean dan belum dikirim ke printer.</string>
     <string name="job_cancel_confirm">Batalkan Cetak</string>
     <string name="job_cancel_success">Antrean cetak berhasil dibatalkan.</string>
     <string name="job_cancel_unavailable">Tugas sudah mulai diproses dan tidak dapat dibatalkan.</string>
+    <string name="photo_capture_close">Tutup kamera</string>
+    <string name="photo_capture_shutter">Ambil foto</string>
+    <string name="photo_capture_system_camera">Kamera HP</string>
+    <string name="photo_capture_flash_auto">Otomatis</string>
+    <string name="photo_capture_flash_on">Nyala</string>
+    <string name="photo_capture_flash_off">Mati</string>
+    <string name="photo_capture_mode_auto">Otomatis</string>
+    <string name="photo_capture_mode_hdr">HDR</string>
+    <string name="photo_capture_mode_night">Malam</string>
+    <string name="photo_capture_mode_normal">Normal</string>
+    <string name="photo_capture_hint_auto">HP memilih HDR atau mode malam sendiri. Ketuk barang untuk fokus, cubit untuk zoom.</string>
+    <string name="photo_capture_hint_hdr">Detail di bagian terang dan gelap lebih jelas. Tahan HP diam sebentar setelah memotret.</string>
+    <string name="photo_capture_hint_night">Untuk tempat redup. Tahan HP diam sekitar 2 detik setelah memotret.</string>
+    <string name="photo_capture_hint_normal">Ketuk barang untuk fokus, cubit untuk zoom. Hanya bagian dalam kotak yang disimpan.</string>
+    <string name="photo_capture_permission_denied">Izin kamera diperlukan untuk memotret atau merekam barang.</string>
+    <string name="photo_capture_failed">Foto gagal diambil. Coba lagi atau pakai Kamera HP.</string>
+    <string name="photo_capture_unavailable">Kamera tidak bisa dibuka di aplikasi. Ketuk Kamera HP di atas untuk memakai aplikasi kamera bawaan.</string>
+    <string name="job_retry_action">Cetak ulang</string>
+    <string name="job_retry_title">Cetak ulang?</string>
+    <string name="job_retry_message">“%1$s” akan dimasukkan lagi ke antrean dan dicetak %2$d kali.</string>
+    <string name="job_retry_message_pdf">Semua halaman resi “%1$s” akan dicetak ulang. Halaman yang sudah keluar sebelumnya ikut tercetak lagi.</string>
+    <string name="job_retry_confirm">Cetak Ulang</string>
+    <string name="job_retry_success">Masuk antrean cetak lagi.</string>
+    <string name="job_retry_waiting_printer">Masuk antrean cetak lagi. Akan dicetak setelah printer terhubung.</string>
+    <string name="job_retry_unavailable">Tugas ini sudah tidak bisa dicetak ulang.</string>
     
     <!-- Logs -->
-    <string name="logs_title">Riwayat</string>
-    <string name="no_logs">Belum ada riwayat</string>
     
     <!-- Settings -->
     <string name="settings_title">Pengaturan</string>
@@ -222,13 +375,13 @@
     <string name="app_update_current_version">Versi terpasang: %1$s (%2$d)</string>
     <string name="app_update_current_version_placeholder">Versi terpasang</string>
     <string name="app_update_check">Periksa Pembaruan</string>
-    <string name="app_update_checking">Memeriksa pembaruanâ€¦</string>
+    <string name="app_update_checking">Memeriksa pembaruan…</string>
     <string name="app_update_check_in_progress">Pemeriksaan atau download sedang berjalan.</string>
     <string name="app_update_up_to_date">Aplikasi sudah menggunakan versi terbaru.</string>
     <string name="app_update_no_release">Belum ada rilis pembaruan yang diterbitkan.</string>
     <string name="app_update_available_title">Pembaruan tersedia</string>
     <string name="app_update_required_title">Pembaruan wajib</string>
-    <string name="app_update_available_message">Versi %1$s â†’ %2$s\n\nCatatan rilis:\n%3$s</string>
+    <string name="app_update_available_message">Versi %1$s → %2$s\n\nCatatan rilis:\n%3$s</string>
     <string name="app_update_no_release_notes">Tidak ada catatan rilis.</string>
     <string name="app_update_download">Download dan Update</string>
     <string name="app_update_later">Nanti</string>
@@ -248,11 +401,6 @@
     <string name="app_update_error_integrity">Ukuran atau SHA-256 APK tidak cocok dengan metadata.</string>
     <string name="app_update_error_package">Package ID atau versionCode APK tidak sesuai.</string>
     <string name="app_update_error_signer">Sertifikat APK tidak cocok dengan aplikasi yang terpasang.</string>
-    <string name="server_config">Konfigurasi Server</string>
-    <string name="server_port">Port Server</string>
-    <string name="save_port">Simpan Port</string>
-    <string name="label_preview">Pratinjau Label</string>
-    <string name="generate_preview">Buat Pratinjau</string>
     <string name="forget_printer">Lepaskan Printer</string>
     <string name="reconnect_printer">Hubungkan Ulang</string>
 
@@ -260,7 +408,10 @@
     <string name="create_label_nav">Label</string>
     <string name="label_sku">SKU</string>
     <string name="label_sku_description">Masukkan SKU manual</string>
-    <string name="label_sku_auto_help">Kosong = SKU otomatis. Ketik SKU untuk mencari barang yang sama.</string>
+    <string name="label_existing_product_title">SKU sudah ada di Sistem</string>
+    <string name="label_existing_product_photo_hint">Pastikan barangnya benar. Ketuk foto untuk memperbesar.</string>
+    <string name="label_existing_product_no_photo">Barang ini belum punya foto di Sistem.</string>
+    <string name="label_sku_auto_help">Kosong = SKU otomatis. Ketik minimal 2 karakter untuk memilih barang Sistem.</string>
     <string name="label_sku_code128_invalid">SKU barcode hanya boleh berisi huruf Latin, angka, spasi, dan simbol standar</string>
     <string name="label_scan_sku">Pindai SKU</string>
     <string name="label_scan_failed">Pemindai kode batang tidak dapat dibuka pada perangkat ini</string>
@@ -359,13 +510,11 @@
     <string name="supplier_orders_search_empty">Tidak ada nama barang yang cocok dengan pencarian.</string>
     <string name="supplier_order_search_hint">Cari nama barang</string>
     <string name="supplier_order_add">Tambah pesanan supplier</string>
-    <string name="supplier_order_add_short">Tambah</string>
     <string name="supplier_order_add_title">Tambah Pesanan</string>
-    <string name="supplier_order_edit">Edit</string>
     <string name="supplier_order_edit_title">Edit Pesanan</string>
     <string name="supplier_order_delete">Hapus</string>
     <string name="supplier_order_delete_title">Hapus pesanan?</string>
-    <string name="supplier_order_delete_message">Pesanan â€œ%1$sâ€ akan dihapus dari daftar. Tindakan ini tidak dapat dibatalkan.</string>
+    <string name="supplier_order_delete_message">Pesanan “%1$s” akan dihapus dari daftar. Tindakan ini tidak dapat dibatalkan.</string>
     <string name="supplier_order_name">Nama barang</string>
     <string name="supplier_order_quantity">Jumlah barang</string>
     <string name="supplier_order_quantity_value">Jumlah: %1$d</string>
@@ -383,27 +532,21 @@
     <string name="supplier_order_update_success">Pesanan supplier berhasil diperbarui.</string>
     <string name="supplier_order_delete_success">Pesanan supplier berhasil dihapus.</string>
     <string name="supplier_order_not_found">Pesanan supplier tidak ditemukan. Daftar akan dimuat ulang.</string>
-    <string name="activity_log_action_value">%1$s Â· %2$s</string>
+    <string name="activity_log_action_value">%1$s · %2$s</string>
     <string name="activity_log_status_value">HTTP %1$d</string>
-    <string name="activity_log_meta_value">%1$s Â· %2$s</string>
+    <string name="activity_log_meta_value">%1$s · %2$s</string>
     <string name="activity_log_system_user">Sistem</string>
 
     <!-- Server Info -->
     <string name="cancel">Batal</string>
     <string name="ok">OK</string>
-    <string name="port_invalid">Port harus bernilai antara 1 dan 65535</string>
-    <string name="port_saved">Port tersimpan: %1$d</string>
     <!-- Excel & Bulk Actions -->
     <string name="product_excel_actions">Kelola Data Excel</string>
     <string name="product_excel_title">Kelola Data Barang (Excel)</string>
     <string name="product_excel_download_template">Unduh Template Excel</string>
-    <string name="product_excel_download_template_desc">Unduh format template Excel untuk tambah dan perbarui barang.</string>
     <string name="product_excel_export_products">Unduh Data Barang (.xlsx)</string>
-    <string name="product_excel_export_products_desc">Ekspor seluruh data barang dari Sistem ke file Excel.</string>
     <string name="product_excel_bulk_add">Tambah Barang Massal</string>
-    <string name="product_excel_bulk_add_desc">Tambah banyak barang baru sekaligus dari file Excel.</string>
     <string name="product_excel_bulk_update">Perbarui Barang Massal</string>
-    <string name="product_excel_bulk_update_desc">Perbarui data barang yang ada berdasarkan SKU dari file Excel.</string>
     <string name="product_excel_saving">Menyimpan file Excel…</string>
     <string name="product_excel_save_success">File Excel berhasil disimpan.</string>
     <string name="product_excel_save_failed">Gagal menyimpan file: %1$s</string>
@@ -421,7 +564,6 @@ Data barang akan diperbarui berdasarkan kecocokan SKU.
 
 Lanjutkan pembaruan?</string>
     <string name="product_excel_update_progress">Memperbarui %1$d dari %2$d: %3$s…</string>
-    <string name="product_excel_result_title">Hasil Proses Excel</string>
     <string name="product_excel_result_summary">Selesai diproses:
 • Berhasil: %1$d barang
 • Gagal / Dilewati: %2$d barang</string>
@@ -430,4 +572,81 @@ Lanjutkan pembaruan?</string>
 Catatan kendala:
 %1$s</string>
     <string name="product_excel_continue">Lanjutkan</string>
+    <!-- Pasang Bingkai (product photo frame) -->
+    <string name="product_frame_title">Pasang Bingkai</string>
+    <string name="product_frame_open">Pasang Bingkai Foto</string>
+    <string name="product_frame_open_description">Pasang bingkai Lithia Autoparts pada foto barang</string>
+    <string name="product_frame_preview_description">Pratinjau foto barang dengan bingkai</string>
+    <string name="product_frame_empty">Pilih foto barang untuk dipasangi bingkai Lithia Autoparts.</string>
+    <string name="product_frame_pick">Pilih Gambar</string>
+    <string name="product_frame_footer_hint">Teks footer</string>
+    <string name="product_frame_footer_help">Tampil di bagian abu-abu bawah bingkai. Teks panjang otomatis dikecilkan.</string>
+    <string name="product_frame_change">Ganti Gambar</string>
+    <string name="product_frame_finish">Selesai</string>
+    <string name="product_frame_done_message">Bingkai selesai dipasang. Simpan ke barang di Sistem atau unduh ke perangkat.</string>
+    <string name="product_frame_save_product">Simpan ke Barang</string>
+    <string name="product_frame_download">Unduh</string>
+    <string name="product_frame_edit_again">Ubah Lagi</string>
+    <string name="product_frame_pick_product">Pilih Barang</string>
+    <string name="product_frame_search_hint">Cari nama atau SKU barang</string>
+    <string name="product_frame_no_products">Tidak ada barang yang cocok.</string>
+    <string name="product_frame_target_meta">SKU %1$s · Stok %2$d %3$s</string>
+    <string name="product_frame_confirm_title">Simpan ke Barang</string>
+    <string name="product_frame_confirm_message">Simpan gambar berbingkai ke %1$s (SKU %2$s)?</string>
+    <string name="product_frame_make_primary">Jadikan gambar utama</string>
+    <string name="product_frame_make_primary_help">Jika tidak dicentang, gambar ditambahkan sebagai foto tambahan.</string>
+    <string name="product_frame_save">Simpan</string>
+    <string name="product_frame_read_failed">Gambar tidak dapat dibaca. Pilih gambar JPEG, PNG, atau WebP lain.</string>
+    <string name="product_frame_render_failed">Bingkai gagal dipasang: %1$s</string>
+    <string name="product_frame_saved_gallery">Gambar tersimpan di Galeri (Pictures/Lithia).</string>
+    <string name="product_frame_saved_file">Gambar berhasil disimpan.</string>
+    <string name="product_frame_save_failed">Gambar gagal disimpan.</string>
+    <string name="product_frame_uploaded">Gambar disimpan ke %1$s.</string>
+    <string name="product_frame_uploaded_primary">Gambar disimpan ke %1$s dan dijadikan gambar utama.</string>
+    <string name="product_frame_primary_failed">Gambar tersimpan ke %1$s, tetapi belum dijadikan gambar utama: %2$s</string>
+    <string name="product_frame_primary_not_found">foto baru tidak ditemukan di data barang</string>
+    <string name="product_frame_product_without_id">ID barang Sistem tidak tersedia. Muat ulang data barang.</string>
+    <!-- Riwayat cetak -->
+    <string name="job_status_pending">Menunggu</string>
+    <string name="job_status_printing">Sedang dicetak</string>
+    <string name="job_status_done">Selesai</string>
+    <string name="job_status_failed">Gagal</string>
+    <string name="job_status_cancelled">Dibatalkan</string>
+    <string name="job_quantity">Jumlah: %1$d</string>
+    <string name="job_retry_count">Percobaan ulang: %1$d/3</string>
+    <string name="print_service_channel_name">Layanan Cetak Label</string>
+    <string name="print_service_channel_description">Layanan cetak latar belakang untuk printer label XPrinter</string>
+    <string name="print_service_connected">Printer terhubung ✅</string>
+    <string name="print_service_disconnected">Printer terputus 🔴</string>
+    <string name="printer_nearby_title">Perangkat sekitar</string>
+    <string name="printer_nearby_description">Muat printer yang sudah dipasangkan melalui Bluetooth Android</string>
+    <string name="device_pair">Pasangkan</string>
+    <!-- Excel: pesan per baris -->
+    <string name="product_excel_save_success_count">File Excel berhasil disimpan (%1$d barang).</string>
+    <string name="product_excel_row">Baris %1$d</string>
+    <string name="product_excel_error_name_empty">Baris %1$d: Nama barang kosong.</string>
+    <string name="product_excel_error_row_named">Baris %1$d (%2$s): %3$s</string>
+    <string name="product_excel_error_session">Sesi login berakhir. Silakan login kembali.</string>
+    <string name="product_excel_error_endpoint">Baris %1$d: Endpoint barang tidak ditemukan.</string>
+    <string name="product_excel_error_sku_required">Baris %1$d: SKU wajib diisi untuk perbarui data.</string>
+    <string name="product_excel_error_no_id">SKU %1$s: ID barang Sistem tidak ditemukan.</string>
+    <string name="product_excel_error_sku_message">SKU %1$s: %2$s</string>
+    <string name="product_excel_error_gone">SKU %1$s: Barang tidak lagi ditemukan.</string>
+    <string name="product_excel_error_not_found">SKU %1$s: Barang tidak ditemukan di Sistem.</string>
+    <!-- Tampilan & bahasa -->
+    <string name="appearance_settings_title">Tampilan &amp; Bahasa</string>
+    <string name="appearance_settings_subtitle">Ukuran teks dan bahasa aplikasi</string>
+    <string name="appearance_text_size">Ukuran teks</string>
+    <string name="appearance_text_size_small">Kecil</string>
+    <string name="appearance_text_size_normal">Normal</string>
+    <string name="appearance_text_size_large">Besar</string>
+    <string name="appearance_text_size_extra_large">Sangat besar</string>
+    <string name="appearance_text_size_current">Sekarang %1$s dari ukuran teks HP.</string>
+    <string name="appearance_language">Bahasa</string>
+    <string name="appearance_language_help">Pesan yang dikirim server Sistem tetap tampil dalam bahasa aslinya.</string>
+    <string name="language_indonesian" translatable="false">Bahasa Indonesia</string>
+    <string name="language_english" translatable="false">English</string>
+    <string name="stock_status_safe">Aman</string>
+    <string name="stock_status_low">Menipis</string>
+    <string name="stock_status_out">Habis</string>
 </resources>

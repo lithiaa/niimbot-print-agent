@@ -1,5 +1,6 @@
 package com.niimbot.printagent.pos
 
+import com.niimbot.printagent.util.AppLanguage
 import com.niimbot.printagent.label.LabelData
 import java.util.concurrent.CancellationException
 
@@ -132,6 +133,8 @@ class PosSubmissionWorkflow(private val gateway: PosProductGateway) {
             product,
             form.jumlahBarangMasuk,
             hargaSatuan,
+            // The supplier picked on the form delivered this stock; it feeds the per-supplier price history.
+            form.supplierId,
             operationId
         )
     }) {
@@ -179,6 +182,6 @@ class PosSubmissionWorkflow(private val gateway: PosProductGateway) {
     private fun genericFailure() = PosSubmissionOutcome.Failure(GENERIC_FAILURE)
 
     private companion object {
-        const val GENERIC_FAILURE = "Permintaan ke Sistem gagal. Label tidak dicetak."
+        val GENERIC_FAILURE get() = AppLanguage.text("Permintaan ke Sistem gagal. Label tidak dicetak.", "Request to the System failed. The label was not printed.")
     }
 }

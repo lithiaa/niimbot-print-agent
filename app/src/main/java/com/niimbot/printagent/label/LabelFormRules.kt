@@ -1,5 +1,6 @@
 package com.niimbot.printagent.label
 
+import com.niimbot.printagent.util.AppLanguage
 import com.niimbot.printagent.pos.PosProductRules
 
 data class LabelFormInput(
@@ -59,31 +60,34 @@ object LabelFormRules {
             0
         }
 
-        if (sku.isEmpty()) errors[LabelField.SKU] = "SKU wajib diisi"
-        if (nama.isEmpty()) errors[LabelField.NAMA] = "Nama wajib diisi"
+        if (sku.isEmpty()) errors[LabelField.SKU] = AppLanguage.text("SKU wajib diisi", "SKU is required")
+        if (nama.isEmpty()) errors[LabelField.NAMA] = AppLanguage.text("Nama wajib diisi", "Name is required")
         if (hargaBeli == null || hargaBeli < 0) {
-            errors[LabelField.HARGA_BELI] = "Harga beli harus berupa angka nol atau lebih"
+            errors[LabelField.HARGA_BELI] = AppLanguage.text("Harga beli harus berupa angka nol atau lebih", "Cost must be a number of zero or more")
         }
         if (hargaJual == null || hargaJual < 0) {
-            errors[LabelField.HARGA_JUAL] = "Harga jual harus berupa angka nol atau lebih"
+            errors[LabelField.HARGA_JUAL] = AppLanguage.text("Harga jual harus berupa angka nol atau lebih", "Selling price must be a number of zero or more")
         }
         if (qty == null || qty <= 0) {
-            errors[LabelField.QTY] = "Jumlah label minimal 1"
+            errors[LabelField.QTY] = AppLanguage.text("Jumlah label minimal 1", "Label count must be at least 1")
         }
         if (itemQty == null || itemQty <= 0) {
-            errors[LabelField.ITEM_QTY] = "Kuantitas barang pada label minimal 1"
+            errors[LabelField.ITEM_QTY] = AppLanguage.text("Kuantitas barang pada label minimal 1", "Item quantity on the label must be at least 1")
         }
         if (supplierCode.isEmpty()) {
-            errors[LabelField.SUPPLIER_CODE] = "Kode supplier wajib diisi"
+            errors[LabelField.SUPPLIER_CODE] = AppLanguage.text("Kode supplier wajib diisi", "Supplier code is required")
         } else if (input.addToPos && (input.supplierId == null || input.supplierId <= 0)) {
-            errors[LabelField.SUPPLIER_CODE] = "Pilih supplier yang valid dari Sistem"
+            errors[LabelField.SUPPLIER_CODE] = AppLanguage.text("Pilih supplier yang valid dari Sistem", "Choose a valid supplier from the System")
         }
         if (input.addToPos && (jumlahBarangMasuk == null || jumlahBarangMasuk < 0)) {
             errors[LabelField.JUMLAH_BARANG_MASUK] =
-                "Jumlah barang masuk untuk stok Sistem harus berupa bilangan bulat nol atau lebih"
+                AppLanguage.text(
+                    "Jumlah barang masuk untuk stok Sistem harus berupa bilangan bulat nol atau lebih",
+                    "Incoming quantity for System stock must be a whole number of zero or more"
+                )
         }
         if (!LabelDate.isValid(input.tanggalMasuk.trim())) {
-            errors[LabelField.TANGGAL_MASUK] = "Tanggal masuk tidak valid"
+            errors[LabelField.TANGGAL_MASUK] = AppLanguage.text("Tanggal masuk tidak valid", "Entry date is not valid")
         }
 
         val data = if (errors.isEmpty()) {

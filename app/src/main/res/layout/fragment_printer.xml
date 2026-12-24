@@ -22,7 +22,7 @@
             android:layout_height="wrap_content"
             android:layout_marginBottom="16dp"
             app:cardBackgroundColor="@color/surface"
-            app:cardCornerRadius="24dp"
+            app:cardCornerRadius="16dp"
             app:cardElevation="0dp"
             app:strokeColor="@color/divider"
             app:strokeWidth="1dp">
@@ -31,7 +31,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:padding="20dp">
+                android:padding="16dp">
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -58,6 +58,7 @@
                         android:contentDescription="@string/printer_connection_type"
                         android:ellipsize="end"
                         android:inputType="none"
+                        android:singleLine="true"
                         android:maxLines="1"
                         android:minHeight="56dp"
                         android:paddingStart="16dp"
@@ -109,7 +110,7 @@
                             android:paddingBottom="6dp"
                             android:text="@string/printer_disconnected"
                             android:textColor="@color/primary_dark"
-                            android:textSize="10sp" />
+                            android:textSize="12sp" />
                     </com.google.android.material.card.MaterialCardView>
                 </LinearLayout>
 
@@ -177,7 +178,7 @@
                         android:fontFamily="monospace"
                         android:gravity="end"
                         android:maxLines="1"
-                            android:text="Belum terpasang"
+                            android:text="—"
                         android:textColor="@color/text_primary"
                         android:textSize="13sp" />
                 </LinearLayout>
@@ -225,31 +226,32 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="10dp"
-                    android:gravity="end"
+                    android:baselineAligned="false"
                     android:orientation="horizontal">
 
+                    <!-- Equal halves; the Fit style shrinks a long label so icon and text stay on one line. -->
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btn_reconnect_printer"
-                        style="@style/Widget.LithiaLabelPrinter.Button.Outlined"
-                        android:layout_width="wrap_content"
-                        android:layout_height="44dp"
+                        style="@style/Widget.LithiaLabelPrinter.Button.Outlined.Fit"
+                        android:layout_width="0dp"
+                        android:layout_height="@dimen/button_height"
+                        android:layout_weight="1"
                         android:layout_marginEnd="8dp"
                         app:icon="@drawable/ic_refresh"
                         android:text="@string/reconnect_printer"
                         android:visibility="gone"
-                        app:cornerRadius="12dp"
                         app:iconGravity="textStart" />
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btn_forget_printer"
-                        style="@style/Widget.LithiaLabelPrinter.Button.Outlined"
-                        android:layout_width="wrap_content"
-                        android:layout_height="44dp"
+                        style="@style/Widget.LithiaLabelPrinter.Button.Outlined.Fit"
+                        android:layout_width="0dp"
+                        android:layout_height="@dimen/button_height"
+                        android:layout_weight="1"
                         app:icon="@drawable/ic_delete"
                         android:text="@string/forget_printer"
                         android:textColor="@color/error"
                         android:visibility="gone"
-                        app:cornerRadius="12dp"
                         app:iconGravity="textStart"
                         app:iconTint="@color/error"
                         app:strokeColor="@color/error" />
@@ -264,7 +266,7 @@
             android:layout_marginBottom="16dp"
             android:visibility="gone"
             app:cardBackgroundColor="@color/primary_light"
-            app:cardCornerRadius="20dp"
+            app:cardCornerRadius="16dp"
             app:cardElevation="0dp"
             app:strokeWidth="0dp">
 
@@ -273,7 +275,7 @@
                 android:layout_height="wrap_content"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
-                android:padding="18dp">
+                android:padding="16dp">
 
                 <LinearLayout
                     android:layout_width="0dp"
@@ -307,7 +309,7 @@
             android:layout_height="wrap_content"
             android:layout_marginBottom="16dp"
             app:cardBackgroundColor="@color/surface"
-            app:cardCornerRadius="24dp"
+            app:cardCornerRadius="16dp"
             app:cardElevation="0dp"
             app:strokeColor="@color/divider"
             app:strokeWidth="1dp">
@@ -316,7 +318,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:padding="20dp">
+                android:padding="16dp">
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -334,16 +336,16 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:fontFamily="sans-serif-medium"
-                            android:text="Perangkat sekitar"
+                            android:text="@string/printer_nearby_title"
                             android:textColor="@color/text_primary"
-                            android:textSize="18sp" />
+                            android:textSize="17sp" />
 
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="3dp"
-                            android:text="Muat printer yang sudah dipasangkan melalui Bluetooth Android"
-                            android:textColor="@color/text_muted"
+                            android:text="@string/printer_nearby_description"
+                            android:textColor="@color/text_secondary"
                             android:textSize="12sp" />
                     </LinearLayout>
 
@@ -355,22 +357,17 @@
                         android:layout_marginStart="12dp"
                         android:indeterminateTint="@color/primary"
                         android:visibility="gone" />
-                </LinearLayout>
 
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btn_scan"
-                    style="@style/Widget.LithiaLabelPrinter.Button.Outlined"
-                    android:layout_width="wrap_content"
-                    android:layout_height="44dp"
-                    android:layout_gravity="end"
-                    android:layout_marginTop="18dp"
-                    android:icon="@drawable/ic_bluetooth"
-                    android:text="@string/scan_devices"
-                    android:textColor="@color/primary"
-                    app:cornerRadius="12dp"
-                    app:iconGravity="textStart"
-                    app:iconTint="@color/primary"
-                    app:strokeColor="@color/primary" />
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btn_scan"
+                        style="@style/Widget.LithiaLabelPrinter.Button.Outlined"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="12dp"
+                        android:text="@string/scan_devices"
+                        app:icon="@drawable/ic_bluetooth"
+                        app:iconGravity="textStart" />
+                </LinearLayout>
 
                 <TextView
                     android:id="@+id/tv_discovered_label"
@@ -395,103 +392,50 @@
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal">
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btn_test_print"
-                android:layout_width="0dp"
-                android:layout_height="46dp"
-                android:layout_marginEnd="6dp"
-                android:layout_weight="1"
-                android:backgroundTint="@color/primary"
-                android:enabled="false"
-                android:icon="@drawable/ic_printer"
-                android:text="@string/test_print"
-                android:textColor="@color/white"
-                android:textSize="13sp"
-                android:textStyle="bold"
-                app:cornerRadius="12dp"
-                app:iconGravity="textStart"
-                app:iconTint="@color/white" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btn_buyer_notice"
-                android:layout_width="0dp"
-                android:layout_height="46dp"
-                android:layout_marginStart="6dp"
-                android:layout_weight="1"
-                android:backgroundTint="@color/primary"
-                android:enabled="true"
-                android:icon="@drawable/ic_printer"
-                android:text="@string/buyer_notice_button"
-                android:textColor="@color/white"
-                android:textSize="13sp"
-                android:textStyle="bold"
-                app:cornerRadius="12dp"
-                app:iconGravity="textStart"
-                app:iconTint="@color/white" />
-        </LinearLayout>
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:gravity="center"
-            android:text="@string/printer_action_help"
-            android:textColor="@color/text_muted"
-            android:textSize="11sp" />
-
         <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            app:cardBackgroundColor="@color/surface"
-            app:cardCornerRadius="20dp"
-            app:cardElevation="0dp"
-            app:strokeColor="@color/divider"
-            app:strokeWidth="1dp">
+            android:layout_height="wrap_content">
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:padding="18dp">
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:padding="16dp">
 
-                <TextView
-                    android:layout_width="match_parent"
+                <LinearLayout
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:fontFamily="sans-serif-medium"
-                    android:text="@string/pdf_receipt_title"
-                    android:textColor="@color/text_primary"
-                    android:textSize="18sp" />
+                    android:layout_weight="1"
+                    android:orientation="vertical">
 
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="5dp"
-                    android:lineSpacingExtra="2dp"
-                    android:text="@string/pdf_receipt_description"
-                    android:textColor="@color/text_secondary"
-                    android:textSize="13sp" />
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="sans-serif-medium"
+                        android:text="@string/printer_quick_print_title"
+                        android:textColor="@color/text_primary"
+                        android:textSize="17sp" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="3dp"
+                        android:text="@string/printer_action_help"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="12sp" />
+                </LinearLayout>
 
                 <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btn_print_pdf"
-                    style="@style/Widget.LithiaLabelPrinter.Button.Outlined"
+                    android:id="@+id/btn_test_print"
+                    style="@style/Widget.LithiaLabelPrinter.Button"
                     android:layout_width="wrap_content"
-                    android:layout_height="44dp"
-                    android:layout_gravity="end"
-                    android:layout_marginTop="16dp"
-                    android:icon="@drawable/ic_pdf"
-                    android:text="@string/pdf_receipt_choose"
-                    android:textColor="@color/primary"
-                    android:textStyle="bold"
-                    app:cornerRadius="12dp"
-                    app:iconGravity="textStart"
-                    app:iconTint="@color/primary"
-                    app:strokeColor="@color/primary" />
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="12dp"
+                    android:enabled="false"
+                    android:text="@string/test_print"
+                    app:icon="@drawable/ic_printer"
+                    app:iconGravity="textStart" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
@@ -499,10 +443,11 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="24dp"
+            android:layout_marginBottom="10dp"
             android:fontFamily="sans-serif-medium"
             android:text="@string/printer_queue_title"
             android:textColor="@color/text_primary"
-            android:textSize="20sp" />
+            android:textSize="18sp" />
 
         <TextView
             android:id="@+id/tv_printer_queue_empty"

@@ -18,23 +18,12 @@ interface PrintJobDao {
 
     // ─── LiveData queries (for UI observation) ────────────────────────────
 
-    @Query("SELECT * FROM print_jobs WHERE id = :id")
-    fun getById(id: Long): LiveData<PrintJob?>
-
-    @Query("SELECT * FROM print_jobs WHERE status = :status ORDER BY priority DESC, createdAt ASC")
-    fun getByStatus(status: PrintStatus): LiveData<List<PrintJob>>
-
     @Query("SELECT * FROM print_jobs WHERE status IN (:statuses) ORDER BY createdAt DESC, id DESC")
     fun getByStatuses(statuses: List<PrintStatus>): LiveData<List<PrintJob>>
 
     @Query("SELECT * FROM print_jobs WHERE status IN (:statuses) ORDER BY createdAt DESC, id DESC LIMIT :limit")
     fun getRecentByStatuses(statuses: List<PrintStatus>, limit: Int): LiveData<List<PrintJob>>
 
-    @Query("SELECT * FROM print_jobs ORDER BY createdAt DESC LIMIT :limit OFFSET :offset")
-    fun getAllPaged(limit: Int, offset: Int): LiveData<List<PrintJob>>
-
-    @Query("SELECT * FROM print_jobs WHERE status = :status ORDER BY createdAt ASC LIMIT 1")
-    fun getNextPending(status: PrintStatus = PrintStatus.PENDING): LiveData<PrintJob?>
 
     // ─── Suspend queries (for server/service, not UI) ─────────────────────
 
@@ -51,9 +40,6 @@ interface PrintJobDao {
     suspend fun getAllPagedSync(limit: Int, offset: Int): List<PrintJob>
 
     // ─── Mutations ────────────────────────────────────────────────────────
-
-    @Query("DELETE FROM print_jobs WHERE status = :status")
-    suspend fun deleteByStatus(status: PrintStatus): Int
 
     @Query("SELECT COUNT(*) FROM print_jobs WHERE status = :status")
     suspend fun countByStatus(status: PrintStatus): Int
@@ -77,6 +63,24 @@ interface PrintJobDao {
         newStatus: PrintStatus,
         error: String?,
         updatedAt: Date
+    ): Int
+
+    /**
+     * Puts a failed or cancelled job back in the queue as if it were new: automatic retries start
+     * over, the old error is cleared, and it moves to the top of the history. Returns 0 when the
+     * job is no longer failed or cancelled.
+     */
+    @Query(
+        """UPDATE print_jobs
+            SET status = :pending, errorMessage = NULL, retryCount = 0, printedAt = NULL,
+                createdAt = :now, updatedAt = :now
+            WHERE id = :id AND status IN (:retryable)"""
+    )
+    suspend fun requeue(
+        id: Long,
+        now: Date = Date(),
+        pending: PrintStatus = PrintStatus.PENDING,
+        retryable: List<PrintStatus> = PrintQueueRules.RETRYABLE_STATUSES
     ): Int
 
     @Query("UPDATE print_jobs SET retryCount = retryCount + 1, updatedAt = :updatedAt WHERE id = :id")

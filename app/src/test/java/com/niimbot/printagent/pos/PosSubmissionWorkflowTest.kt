@@ -91,6 +91,35 @@ class PosSubmissionWorkflowTest {
     }
 
     @Test
+    fun `stock-in for an existing SKU records the supplier chosen on the form`() = runBlocking {
+        val formWithSupplier = form.copy(supplierId = 7L)
+        val gateway = FakeGateway(lookupResult = PosApiResult.Success(posProduct))
+        gateway.stockResult = PosApiResult.Success(posProduct.copy(stok = 14))
+
+        PosSubmissionWorkflow(gateway).submit("https://pos", "key", formWithSupplier, operationId)
+
+        assertEquals(listOf<Long?>(7L), gateway.stockSupplierIds)
+    }
+
+    @Test
+    fun `every conflict choice that adds stock keeps the form supplier`() = runBlocking {
+        val existing = posProduct.copy(nama = "POS name", hargaBeli = 90L)
+        val formWithSupplier = form.copy(supplierId = 7L)
+        for (choice in listOf(PosConflictChoice.USE_POS, PosConflictChoice.UPDATE_POS)) {
+            val gateway = FakeGateway(lookupResult = PosApiResult.Success(existing))
+            gateway.updateResult = PosApiResult.Success(posProduct)
+            gateway.stockResult = PosApiResult.Success(posProduct.copy(stok = 14))
+            val workflow = PosSubmissionWorkflow(gateway)
+            val conflict = workflow.submit("https://pos", "key", formWithSupplier, operationId)
+                as PosSubmissionOutcome.Conflict
+
+            workflow.resolveConflict(conflict, choice)
+
+            assertEquals("choice $choice", listOf<Long?>(7L), gateway.stockSupplierIds)
+        }
+    }
+
+    @Test
     fun `cancel conflict performs no writes and is not queueable`() = runBlocking {
         val gateway = FakeGateway(
             lookupResult = PosApiResult.Success(posProduct.copy(nama = "Different"))
@@ -143,6 +172,7 @@ class PosSubmissionWorkflowTest {
         var lookupResult: PosApiResult<PosProduct>
     ) : PosProductGateway {
         val calls = mutableListOf<String>()
+        val stockSupplierIds = mutableListOf<Long?>()
         var createResult: PosApiResult<PosProduct> = PosApiResult.Failure("unexpected create")
         var updateResult: PosApiResult<PosProduct> = PosApiResult.Failure("unexpected update")
         var stockResult: PosApiResult<PosProduct> = PosApiResult.Failure("unexpected stock")
@@ -173,9 +203,11 @@ class PosSubmissionWorkflowTest {
             product: PosProduct,
             jumlahBarangMasuk: Int,
             hargaSatuan: Long,
+            supplierId: Long?,
             operationId: String
         ): PosApiResult<PosProduct> {
             calls += "stock:$jumlahBarangMasuk:$hargaSatuan:$operationId"
+            stockSupplierIds += supplierId
             return stockResult
         }
     }

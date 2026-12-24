@@ -1,8 +1,18 @@
 package com.niimbot.printagent.pos
 
 object PosPhotoRules {
-    const val MAX_BYTES: Int = 5 * 1024 * 1024
-    const val OUTPUT_SIDE_PX: Int = 1024
+    const val MAX_BYTES: Int = 10 * 1024 * 1024
+
+    /**
+     * Largest original file read. Photos are shrunk to [OUTPUT_SIDE_PX] before upload, so a big
+     * camera JPEG (HDR or high-megapixel) is fine as long as the converted file fits [MAX_BYTES].
+     */
+    const val MAX_INPUT_BYTES: Int = 40 * 1024 * 1024
+    /** Side of the square photo that is uploaded: sharp enough to zoom into part numbers. */
+    const val OUTPUT_SIDE_PX: Int = 2048
+
+    /** Side of the in-memory thumbnail shown for a photo that is not uploaded yet. */
+    const val PREVIEW_SIDE_PX: Int = 768
 
     data class SquareCrop(val left: Int, val top: Int, val size: Int)
 
@@ -27,6 +37,29 @@ object PosPhotoRules {
             bytes.copyOfRange(0, 4).decodeToString() == "RIFF" &&
             bytes.copyOfRange(8, 12).decodeToString() == "WEBP" -> "image/webp"
         else -> null
+    }
+
+    /**
+     * Ids of the photos that appeared on a product after uploading, in upload order. Photo ids
+     * increase with every upload, so the lowest new id belongs to the first uploaded photo.
+     */
+    fun uploadedPhotoIds(beforeIds: Set<Long>, after: List<PosProductPhoto>): List<Long> =
+        after.mapNotNull { it.id }.filterNot { it in beforeIds }.distinct().sorted()
+
+    /**
+     * Id of the photo that should become primary: the id of an existing photo, or for the
+     * [pendingIndex]-th new upload the matching id from [uploadedIds]. Null when the upload
+     * cannot be matched reliably (the number of new ids differs from [pendingCount]).
+     */
+    fun primaryTargetId(
+        existingId: Long?,
+        pendingIndex: Int,
+        pendingCount: Int,
+        uploadedIds: List<Long>
+    ): Long? = when {
+        existingId != null -> existingId
+        pendingIndex < 0 || uploadedIds.size != pendingCount -> null
+        else -> uploadedIds.getOrNull(pendingIndex)
     }
 
     fun isWithinSizeLimit(bytes: ByteArray): Boolean = bytes.isNotEmpty() && bytes.size <= MAX_BYTES

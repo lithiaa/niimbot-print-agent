@@ -165,7 +165,7 @@ class SupplierOrdersFragment : Fragment() {
             .setMessage(getString(R.string.supplier_order_delete_message, order.namaBarang))
             .setNegativeButton(R.string.cancel, null)
             .setPositiveButton(R.string.supplier_order_delete) { _, _ -> deleteOrder(order) }
-            .showWithBoxedButtons()
+            .showWithBoxedButtons(destructive = true)
     }
 
     private fun deleteOrder(order: PosSupplierOrder) {

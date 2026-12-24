@@ -35,6 +35,10 @@ data class PrintJob(
     val supplierCode: String? = null,
     val tanggalMasuk: String? = null,
     val labelTemplateJson: String? = null,
+
+    // PDF receipts (labelLayout = ShippingLabelPdf.JOB_LAYOUT): the picked file and its page count.
+    val documentUri: String? = null,
+    val pageCount: Int = 0,
     
     // Queue status
     val status: PrintStatus = PrintStatus.PENDING,

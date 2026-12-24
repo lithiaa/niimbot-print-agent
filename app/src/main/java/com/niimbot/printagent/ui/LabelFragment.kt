@@ -53,6 +53,7 @@ import com.niimbot.printagent.pos.PosSubmissionOutcome
 import com.niimbot.printagent.pos.PosSubmissionWorkflow
 import com.niimbot.printagent.pos.PosProductRules
 import com.niimbot.printagent.pos.PosProduct
+import com.niimbot.printagent.pos.PosProductPhoto
 import com.niimbot.printagent.pos.PosSupplier
 import com.niimbot.printagent.service.PrintForegroundService
 import dagger.hilt.android.AndroidEntryPoint
@@ -81,7 +82,7 @@ class LabelFragment : Fragment() {
     private lateinit var tilSupplier: TextInputLayout
     private lateinit var tilTanggalMasuk: TextInputLayout
     private lateinit var tilJumlahBarangMasuk: TextInputLayout
-    private lateinit var etSku: EditText
+    private lateinit var etSku: AutoCompleteTextView
     private lateinit var etNama: AutoCompleteTextView
     private lateinit var etKodeHargaBeli: EditText
     private lateinit var etHargaBeli: EditText
@@ -113,8 +114,14 @@ class LabelFragment : Fragment() {
     private lateinit var photoGalleryButton: View
     private lateinit var productPhotoAdapter: EditableProductPhotoAdapter
     private var skuSearchJob: Job? = null
+    private lateinit var existingProductCard: View
+    private lateinit var existingProductName: android.widget.TextView
+    private lateinit var existingProductPhotoList: RecyclerView
+    private lateinit var existingProductPhotoHint: android.widget.TextView
+    private lateinit var existingProductPhotoAdapter: ProductDetailPhotoAdapter
+    private var existingProductJob: Job? = null
+    private var existingProduct: PosProduct? = null
     private var productSearchJob: Job? = null
-    private var productSuggestions: List<PosProduct> = emptyList()
     private var supplierSuggestions: List<PosSupplier> = emptyList()
     private var selectedSupplierCode: String? = null
     private var selectedSupplierId: Long? = null
@@ -130,7 +137,7 @@ class LabelFragment : Fragment() {
         if (uris.isNotEmpty()) loadSelectedProductPhotos(uris)
     }
 
-    private val productPhotoCamera = registerForActivityResult(ActivityResultContracts.TakePicture()) { captured ->
+    private val productPhotoCamera = registerForActivityResult(ProductPhotoCamera.Capture()) { captured ->
         val uri = pendingCameraUri
         if (captured && uri != null) {
             loadSelectedProductPhotos(listOf(uri), cameraUri = uri)
@@ -170,6 +177,7 @@ class LabelFragment : Fragment() {
         }
         etSku.doAfterTextChanged { text ->
             if (!applyingProductSuggestion) scheduleSkuSearch(text?.toString().orEmpty())
+            scheduleExistingProductPreview()
         }
         etJumlahBarangMasuk.doAfterTextChanged {
             tilJumlahBarangMasuk.error = null
@@ -206,6 +214,7 @@ class LabelFragment : Fragment() {
         photoGalleryButton.setOnClickListener { productPhotoPicker.launch("image/*") }
         renderSelectedProductPhotos()
         updatePreview(showErrors = false)
+        scheduleExistingProductPreview()
     }
 
     private fun bindViews(view: View) {
@@ -260,6 +269,29 @@ class LabelFragment : Fragment() {
             }
         )
         productPhotoList.adapter = productPhotoAdapter
+
+        existingProduct = null
+        existingProductCard = view.findViewById(R.id.card_label_existing_product)
+        existingProductName = view.findViewById(R.id.tv_label_existing_product_name)
+        existingProductPhotoList = view.findViewById(R.id.rv_label_existing_product_photos)
+        existingProductPhotoHint = view.findViewById(R.id.tv_label_existing_product_photo_hint)
+        existingProductPhotoList.layoutManager =
+            LinearLayoutManager(requireContext(), RecyclerView.HORIZONTAL, false)
+        val appContext = requireContext().applicationContext
+        existingProductPhotoAdapter = ProductDetailPhotoAdapter(
+            scope = viewLifecycleOwner.lifecycleScope,
+            loadPhoto = { reference ->
+                ProductPhotoCache.loadFromPos(
+                    appContext,
+                    posApiClient,
+                    configStore.getBaseUrl(),
+                    reference,
+                    EXISTING_PRODUCT_PHOTO_SIZE_PX
+                )
+            },
+            onPhotoClick = ::openExistingProductPhoto
+        )
+        existingProductPhotoList.adapter = existingProductPhotoAdapter
         brandLogo = BitmapFactory.decodeResource(resources, R.drawable.lithia_project_logo)
     }
 
@@ -275,13 +307,29 @@ class LabelFragment : Fragment() {
         ).apply { topMargin = dp(12) }
     }
 
+    /**
+     * The size/design dropdowns sit side by side in the preview column only when each one keeps
+     * enough width for "50 × 30 mm" at the user's font scale; otherwise they stack.
+     */
+    private fun labelOptionsFitSideBySide(): Boolean {
+        val config = resources.configuration
+        val density = resources.displayMetrics.density
+        val contentDp = minOf(
+            config.screenWidthDp.toFloat(),
+            resources.getDimension(R.dimen.content_max_width) / density
+        )
+        // Screen padding (2 × 16), gap between columns (16), preview share 36 %, card padding (2 × 16).
+        val previewInnerDp = (contentDp - 48f) * 0.36f - 32f
+        return (previewInnerDp - 16f) / 2f >= LABEL_OPTION_MIN_WIDTH_DP * config.fontScale
+    }
+
     private fun confirmResetForm() {
         MaterialAlertDialogBuilder(requireContext())
             .setTitle(R.string.reset_label_form_title)
             .setMessage(R.string.reset_label_form_message)
             .setNegativeButton(R.string.cancel, null)
             .setPositiveButton(R.string.reset_label_form) { _, _ -> resetForm() }
-            .showWithBoxedButtons()
+            .showWithBoxedButtons(destructive = true)
     }
 
     private fun resetForm() {
@@ -318,7 +366,7 @@ class LabelFragment : Fragment() {
         val isTablet = resources.configuration.smallestScreenWidthDp >= 600
         isTabletLayout = isTablet
         val gap = (16 * resources.displayMetrics.density).toInt()
-        configureFormRow(labelOptionsRow, isTablet, gap)
+        configureFormRow(labelOptionsRow, isTablet && labelOptionsFitSideBySide(), gap)
         configureFormRow(qtySupplierRow, isTablet, gap)
         contentContainer.orientation = if (isTablet) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
 
@@ -397,12 +445,14 @@ class LabelFragment : Fragment() {
     }
 
     private fun setupProductAutocomplete() {
-        etNama.threshold = 2
+        etNama.threshold = PRODUCT_SEARCH_MIN_CHARS
+        etSku.threshold = PRODUCT_SEARCH_MIN_CHARS
         updateProductSearchHelper()
-        etNama.setOnItemClickListener { parent, _, position, _ ->
-            val selectedLabel = parent.getItemAtPosition(position)?.toString()
-            productSuggestions.firstOrNull { productSuggestionLabel(it) == selectedLabel }
-                ?.let(::applyProductSuggestion)
+        listOf(etNama, etSku).forEach { field ->
+            field.setOnItemClickListener { _, _, position, _ ->
+                (field.adapter as? ProductSuggestionAdapter)?.products?.getOrNull(position)
+                    ?.let(::applyProductSuggestion)
+            }
         }
     }
 
@@ -462,49 +512,77 @@ class LabelFragment : Fragment() {
 
     private fun scheduleProductSearch(query: String) {
         productSearchJob?.cancel()
-        if (query.trim().length < 2) {
-            updateProductSuggestions(emptyList())
-            return
+        productSearchJob = searchProductSuggestions(query, etNama, tilNama) { product ->
+            "${product.nama} - ${product.sku}"
+        }
+    }
+
+    /** Typing in the SKU field lists matching products, like the product name field does. */
+    private fun scheduleSkuSearch(rawSku: String) {
+        skuSearchJob?.cancel()
+        skuSearchJob = searchProductSuggestions(rawSku, etSku, tilSku) { product ->
+            "${product.sku} - ${product.nama}"
+        }
+    }
+
+    /**
+     * Searches POS products for [query] after a short pause and lists them under [field].
+     * Returns the search job, or null when the query is too short or there is no POS session.
+     */
+    private fun searchProductSuggestions(
+        query: String,
+        field: AutoCompleteTextView,
+        layout: TextInputLayout,
+        label: (PosProduct) -> String
+    ): Job? {
+        if (query.trim().length < PRODUCT_SEARCH_MIN_CHARS) {
+            showProductSuggestions(field, emptyList(), label)
+            return null
         }
         val key = configStore.getAccessToken()
         if (key.isNullOrBlank()) {
             Log.w(TAG, "Product search skipped: POS session is not available")
             updateProductSearchHelper()
-            updateProductSuggestions(emptyList())
-            return
+            showProductSuggestions(field, emptyList(), label)
+            return null
         }
-        productSearchJob = viewLifecycleOwner.lifecycleScope.launch {
-            delay(300)
+        return viewLifecycleOwner.lifecycleScope.launch {
+            delay(PRODUCT_SEARCH_DEBOUNCE_MS)
             when (val result = posApiClient.searchProducts(configStore.getBaseUrl(), key, query)) {
                 is PosApiResult.Success -> {
                     Log.d(TAG, "Product search returned ${result.value.size} result(s)")
-                    tilNama.helperText = getString(R.string.label_product_search_hint)
-                    updateProductSuggestions(result.value)
+                    if (layout === tilNama) tilNama.helperText = getString(R.string.label_product_search_hint)
+                    showProductSuggestions(field, result.value, label)
                 }
-                PosApiResult.NotFound -> updateProductSuggestions(emptyList())
+                PosApiResult.NotFound -> showProductSuggestions(field, emptyList(), label)
                 PosApiResult.SessionExpired -> {
                     configStore.clearSession()
-                    tilNama.helperText = getString(R.string.pos_session_expired)
-                    updateProductSuggestions(emptyList())
+                    layout.helperText = getString(R.string.pos_session_expired)
+                    showProductSuggestions(field, emptyList(), label)
                 }
                 is PosApiResult.Failure -> {
                     Log.w(TAG, "Product search failed: ${result.message}")
-                    tilNama.helperText = getString(R.string.label_product_search_failed)
-                    updateProductSuggestions(emptyList())
+                    layout.helperText = getString(R.string.label_product_search_failed)
+                    showProductSuggestions(field, emptyList(), label)
                 }
             }
         }
     }
 
-    private fun updateProductSuggestions(products: List<PosProduct>) {
-        productSuggestions = products
-        val labels = products.map(::productSuggestionLabel)
-        etNama.setAdapter(ArrayAdapter(requireContext(), R.layout.item_label_dropdown, labels))
-        if (labels.isNotEmpty() && etNama.hasFocus()) etNama.showDropDown()
+    private fun showProductSuggestions(
+        field: AutoCompleteTextView,
+        products: List<PosProduct>,
+        label: (PosProduct) -> String
+    ) {
+        val completion: (PosProduct) -> String =
+            if (field === etSku) { product -> product.sku } else { product -> product.nama }
+        field.setAdapter(ProductSuggestionAdapter(requireContext(), products, label, completion))
+        if (products.isEmpty()) {
+            field.dismissDropDown()
+        } else if (field.hasFocus()) {
+            field.showDropDown()
+        }
     }
-
-    private fun productSuggestionLabel(product: PosProduct): String =
-        "${product.nama} - ${product.sku}"
 
     private fun updateProductSearchHelper() {
         tilNama.helperText = getString(
@@ -517,7 +595,60 @@ class LabelFragment : Fragment() {
     }
 
     private fun applyProductSuggestion(product: PosProduct) {
+        // Showing the product first lets the SKU change below reuse it instead of looking it up again.
+        showExistingProduct(product)
         applyProductPrefill(LabelPrefillContract.fromProduct(product), resetPrintOptions = false)
+    }
+
+    /**
+     * When the SKU field holds the SKU of a product already in the POS, shows that product's name
+     * and photos so the user can check it is the right item before printing.
+     */
+    private fun scheduleExistingProductPreview() {
+        val sku = PosProductRules.normalizeSku(etSku.text.toString())
+        val shown = existingProduct
+        if (shown != null && PosProductRules.normalizeSku(shown.sku) == sku) return
+        existingProductJob?.cancel()
+        showExistingProduct(null)
+        if (sku.length < PRODUCT_SEARCH_MIN_CHARS) return
+        val accessToken = configStore.getAccessToken()
+        if (accessToken.isNullOrBlank()) return
+        existingProductJob = viewLifecycleOwner.lifecycleScope.launch {
+            delay(EXISTING_PRODUCT_LOOKUP_DEBOUNCE_MS)
+            val result = posApiClient.lookup(configStore.getBaseUrl(), accessToken, sku)
+            if (PosProductRules.normalizeSku(etSku.text.toString()) != sku) return@launch
+            when (result) {
+                is PosApiResult.Success -> showExistingProduct(result.value)
+                is PosApiResult.Failure -> Log.w(TAG, "Existing product preview failed: ${result.message}")
+                PosApiResult.NotFound, PosApiResult.SessionExpired -> Unit
+            }
+        }
+    }
+
+    private fun showExistingProduct(product: PosProduct?) {
+        existingProduct = product
+        if (product == null) {
+            existingProductCard.visibility = View.GONE
+            existingProductPhotoAdapter.submitList(emptyList())
+            return
+        }
+        val photos = product.displayPhotos
+        existingProductName.text = product.nama
+        existingProductPhotoAdapter.submitList(photos)
+        existingProductPhotoList.visibility = if (photos.isEmpty()) View.GONE else View.VISIBLE
+        existingProductPhotoHint.setText(
+            if (photos.isEmpty()) R.string.label_existing_product_no_photo
+            else R.string.label_existing_product_photo_hint
+        )
+        existingProductCard.visibility = View.VISIBLE
+    }
+
+    private fun openExistingProductPhoto(photo: PosProductPhoto) {
+        val reference = photo.downloadReference ?: return
+        val position = existingProduct?.displayPhotos?.indexOf(photo)?.takeIf { it >= 0 } ?: 0
+        // No product or photo id: the label page only previews photos, it never changes them.
+        ProductPhotoFullscreenDialogFragment.newInstance(reference = reference, position = position + 1)
+            .show(parentFragmentManager, ProductPhotoFullscreenDialogFragment.TAG)
     }
 
     private fun observeProductPrefill() {
@@ -531,8 +662,13 @@ class LabelFragment : Fragment() {
     }
 
     private fun applyProductPrefill(prefill: LabelPrefill, resetPrintOptions: Boolean) {
+        // Picking a suggestion first writes its text into the field, which schedules a new search.
+        skuSearchJob?.cancel()
+        productSearchJob?.cancel()
+        etSku.dismissDropDown()
+        etNama.dismissDropDown()
         applyingProductSuggestion = true
-        etSku.setText(prefill.sku)
+        etSku.setText(prefill.sku, false)
         etNama.setText(prefill.name, false)
         etHargaBeli.setText(prefill.purchasePrice.toString())
         etHargaJual.setText(prefill.salePrice.toString())
@@ -568,9 +704,12 @@ class LabelFragment : Fragment() {
             .addOnSuccessListener { barcode ->
                 val scannedSku = barcode.rawValue?.let(PosProductRules::normalizeSku).orEmpty()
                 if (scannedSku.isNotEmpty()) {
-                    etSku.setText(scannedSku)
+                    applyingProductSuggestion = true
+                    etSku.setText(scannedSku, false)
+                    applyingProductSuggestion = false
                     etSku.setSelection(scannedSku.length)
                     tilSku.error = null
+                    lookupScannedSku(scannedSku)
                 }
             }
             .addOnCanceledListener { /* The user intentionally closed the scanner. */ }
@@ -585,7 +724,7 @@ class LabelFragment : Fragment() {
         val productName = etNama.text.toString().trim()
         if (productName.isEmpty()) return ""
         val generated = LabelSkuGenerator.generate(productName)
-        etSku.setText(generated)
+        etSku.setText(generated, false)
         Toast.makeText(
             requireContext(),
             getString(R.string.label_sku_generated, generated),
@@ -816,17 +955,15 @@ class LabelFragment : Fragment() {
         }
     }
 
-    private fun scheduleSkuSearch(rawSku: String) {
+    /** A scanned barcode is a complete SKU: fill the form straight away when the product exists. */
+    private fun lookupScannedSku(sku: String) {
         skuSearchJob?.cancel()
-        val normalizedSku = PosProductRules.normalizeSku(rawSku)
-        if (normalizedSku.isBlank()) return
         val accessToken = configStore.getAccessToken() ?: return
         skuSearchJob = viewLifecycleOwner.lifecycleScope.launch {
-            delay(300)
-            when (val result = posApiClient.lookup(configStore.getBaseUrl(), accessToken, normalizedSku)) {
+            when (val result = posApiClient.lookup(configStore.getBaseUrl(), accessToken, sku)) {
                 is PosApiResult.Success -> {
                     val currentSku = PosProductRules.normalizeSku(etSku.text.toString())
-                    if (currentSku == normalizedSku) applyProductSuggestion(result.value)
+                    if (currentSku == sku) applyProductSuggestion(result.value)
                 }
                 PosApiResult.NotFound -> Unit
                 PosApiResult.SessionExpired -> {
@@ -834,9 +971,7 @@ class LabelFragment : Fragment() {
                     tilSku.helperText = getString(R.string.pos_session_expired)
                     updateProductSearchHelper()
                 }
-                is PosApiResult.Failure -> {
-                    Log.w(TAG, "SKU search failed: ${result.message}")
-                }
+                is PosApiResult.Failure -> Log.w(TAG, "SKU lookup failed: ${result.message}")
             }
         }
     }
@@ -1039,11 +1174,6 @@ class LabelFragment : Fragment() {
         }
     }
 
-    private fun showPhotoSelectionError(messageRes: Int) {
-        productPhotoStatus.setText(messageRes)
-        Toast.makeText(requireContext(), messageRes, Toast.LENGTH_LONG).show()
-    }
-
     private fun clearSelectedProductPhotos() {
         selectedProductPhotos.clear()
         if (!this::productPhotoList.isInitialized) return
@@ -1092,7 +1222,7 @@ class LabelFragment : Fragment() {
 
     private fun restoreDraft() {
         val draft = requireContext().getSharedPreferences(DRAFT_PREFERENCES, 0)
-        etSku.setText(draft.getString(DRAFT_SKU, "").orEmpty())
+        etSku.setText(draft.getString(DRAFT_SKU, "").orEmpty(), false)
         etNama.setText(draft.getString(DRAFT_NAMA, "").orEmpty(), false)
         etKodeHargaBeli.setText(draft.getString(DRAFT_KODE_HARGA_BELI, "").orEmpty())
         etHargaBeli.setText(draft.getString(DRAFT_HARGA_BELI, "").orEmpty())
@@ -1226,5 +1356,10 @@ class LabelFragment : Fragment() {
         const val DRAFT_LABEL_DESIGN = "label_design"
         const val STATE_CAMERA_URI = "product_photo_camera_uri"
         const val NO_SUPPLIER_ID = -1L
+        const val LABEL_OPTION_MIN_WIDTH_DP = 150f
+        const val PRODUCT_SEARCH_MIN_CHARS = 2
+        const val PRODUCT_SEARCH_DEBOUNCE_MS = 300L
+        const val EXISTING_PRODUCT_LOOKUP_DEBOUNCE_MS = 500L
+        const val EXISTING_PRODUCT_PHOTO_SIZE_PX = 420
     }
 }

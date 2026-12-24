@@ -3,7 +3,6 @@
 import android.graphics.Bitmap
 import android.net.Uri
 import android.os.Bundle
-import android.util.LruCache
 import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
@@ -136,15 +135,21 @@ class ProductInfoFragment : Fragment() {
         TooltipCompat.setTooltipText(addButton, getString(R.string.product_add))
         TooltipCompat.setTooltipText(excelButton, getString(R.string.product_excel_actions))
 
+        val appContext = requireContext().applicationContext
+        // Previews are only as large as the row's photo square, capped for very dense screens.
+        val thumbnailSize = resources.getDimensionPixelSize(R.dimen.product_list_photo_size)
+            .coerceAtMost(PRODUCT_THUMBNAIL_MAX_SIZE_PX)
         adapter = ProductInfoAdapter(
             scope = viewLifecycleOwner.lifecycleScope,
+            cachedPhoto = { photoUrl -> ProductPhotoCache.cached(photoUrl, thumbnailSize) },
             loadPhoto = { photoUrl ->
-                when (val result = posApiClient.downloadProductPhoto(configStore.getBaseUrl(), photoUrl)) {
-                    is PosApiResult.Success -> withContext(Dispatchers.Default) {
-                        ProductPhotoFiles.decodePreview(result.value, PRODUCT_THUMBNAIL_SIZE_PX)
-                    }
-                    else -> null
-                }
+                ProductPhotoCache.loadFromPos(
+                    appContext,
+                    posApiClient,
+                    configStore.getBaseUrl(),
+                    photoUrl,
+                    thumbnailSize
+                )
             },
             onDetail = ::openDetail,
             onPrint = ::openLabel
@@ -332,7 +337,7 @@ class ProductInfoFragment : Fragment() {
             if (saveResult.isSuccess) {
                 Toast.makeText(
                     requireContext(),
-                    getString(R.string.product_excel_save_success) + " (${allProducts.size} barang)",
+                    getString(R.string.product_excel_save_success_count, allProducts.size),
                     Toast.LENGTH_LONG
                 ).show()
             } else {
@@ -395,11 +400,11 @@ class ProductInfoFragment : Fragment() {
 
             for ((index, row) in rows.withIndex()) {
                 val itemNumber = index + 1
-                val label = row.nama.ifBlank { row.sku.ifBlank { "Baris $itemNumber" } }
+                val label = row.nama.ifBlank { row.sku.ifBlank { getString(R.string.product_excel_row, itemNumber) } }
                 updateProgress(getString(R.string.product_excel_add_progress, itemNumber, rows.size, label))
 
                 if (row.nama.isBlank()) {
-                    errors.add("Baris $itemNumber: Nama barang kosong.")
+                    errors.add(getString(R.string.product_excel_error_name_empty, itemNumber))
                     continue
                 }
 
@@ -408,12 +413,12 @@ class ProductInfoFragment : Fragment() {
                 val result = posApiClient.createProduct(baseUrl, token, createInput)
                 when (result) {
                     is PosApiResult.Success -> successCount++
-                    is PosApiResult.Failure -> errors.add("Baris $itemNumber (${row.nama}): ${result.message}")
+                    is PosApiResult.Failure -> errors.add(getString(R.string.product_excel_error_row_named, itemNumber, row.nama, result.message))
                     PosApiResult.SessionExpired -> {
-                        errors.add("Sesi login berakhir. Silakan login kembali.")
+                        errors.add(getString(R.string.product_excel_error_session))
                         break
                     }
-                    PosApiResult.NotFound -> errors.add("Baris $itemNumber: Endpoint barang tidak ditemukan.")
+                    PosApiResult.NotFound -> errors.add(getString(R.string.product_excel_error_endpoint, itemNumber))
                 }
             }
 
@@ -484,7 +489,7 @@ class ProductInfoFragment : Fragment() {
                 val itemNumber = index + 1
                 val sku = row.sku.trim()
                 if (sku.isEmpty()) {
-                    errors.add("Baris $itemNumber: SKU wajib diisi untuk perbarui data.")
+                    errors.add(getString(R.string.product_excel_error_sku_required, itemNumber))
                     continue
                 }
 
@@ -495,29 +500,29 @@ class ProductInfoFragment : Fragment() {
                         val existingProduct = lookupResult.value
                         val productId = existingProduct.id
                         if (productId == null) {
-                            errors.add("SKU $sku: ID barang Sistem tidak ditemukan.")
+                            errors.add(getString(R.string.product_excel_error_no_id, sku))
                             continue
                         }
                         val editInput = row.toEditInput(existingProduct)
                         val updateResult = posApiClient.updateProductById(baseUrl, token, productId, editInput)
                         when (updateResult) {
                             is PosApiResult.Success -> successCount++
-                            is PosApiResult.Failure -> errors.add("SKU $sku: ${updateResult.message}")
+                            is PosApiResult.Failure -> errors.add(getString(R.string.product_excel_error_sku_message, sku, updateResult.message))
                             PosApiResult.SessionExpired -> {
-                                errors.add("Sesi login berakhir. Silakan login kembali.")
+                                errors.add(getString(R.string.product_excel_error_session))
                                 break
                             }
-                            PosApiResult.NotFound -> errors.add("SKU $sku: Barang tidak lagi ditemukan.")
+                            PosApiResult.NotFound -> errors.add(getString(R.string.product_excel_error_gone, sku))
                         }
                     }
                     is PosApiResult.NotFound -> {
-                        errors.add("SKU $sku: Barang tidak ditemukan di Sistem.")
+                        errors.add(getString(R.string.product_excel_error_not_found, sku))
                     }
                     is PosApiResult.Failure -> {
-                        errors.add("SKU $sku: ${lookupResult.message}")
+                        errors.add(getString(R.string.product_excel_error_sku_message, sku, lookupResult.message))
                     }
                     PosApiResult.SessionExpired -> {
-                        errors.add("Sesi login berakhir. Silakan login kembali.")
+                        errors.add(getString(R.string.product_excel_error_session))
                         break
                     }
                 }
@@ -873,21 +878,19 @@ class ProductInfoFragment : Fragment() {
 
     private companion object {
         const val PAGE_SIZE = 20
-        const val PRODUCT_THUMBNAIL_SIZE_PX = 256
+        const val PRODUCT_THUMBNAIL_MAX_SIZE_PX = 256
     }
 }
 
 private class ProductInfoAdapter(
     private val scope: CoroutineScope,
+    private val cachedPhoto: (String) -> Bitmap?,
     private val loadPhoto: suspend (String) -> Bitmap?,
     private val onDetail: (PosProduct) -> Unit,
     private val onPrint: (PosProduct) -> Unit
 ) : RecyclerView.Adapter<ProductInfoAdapter.ProductViewHolder>() {
     private var products: List<PosProduct> = emptyList()
     private val currency = NumberFormat.getNumberInstance(Locale("id", "ID"))
-    private val photoCache = object : LruCache<String, Bitmap>(PHOTO_CACHE_SIZE_KB) {
-        override fun sizeOf(key: String, value: Bitmap): Int = (value.byteCount / 1024).coerceAtLeast(1)
-    }
 
     fun submitList(items: List<PosProduct>) {
         products = items
@@ -949,7 +952,7 @@ private class ProductInfoAdapter(
             showPhotoPlaceholder()
             if (photoUrl == null || photoKey == null) return
 
-            photoCache.get(photoKey)?.let { bitmap ->
+            cachedPhoto(photoUrl)?.let { bitmap ->
                 showPhoto(bitmap)
                 return
             }
@@ -961,7 +964,6 @@ private class ProductInfoAdapter(
                     showPhotoPlaceholder()
                     return@launch
                 }
-                photoCache.put(photoKey, bitmap)
                 showPhoto(bitmap)
             }
         }
@@ -988,7 +990,4 @@ private class ProductInfoAdapter(
         }
     }
 
-    private companion object {
-        const val PHOTO_CACHE_SIZE_KB = 4 * 1024
-    }
 }

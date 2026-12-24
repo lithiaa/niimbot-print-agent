@@ -109,6 +109,22 @@ dependencies {
 
     // UI Grid Layout
     implementation("androidx.gridlayout:gridlayout:1.0.0")
+    implementation("androidx.exifinterface:exifinterface:1.3.7")
+
+    // In-app camera: best-quality capture, tap-to-focus, zoom, and HDR / Night / Auto extensions.
+    // 1.4.x is the newest line that builds with compileSdk 34.
+    val camerax_version = "1.4.2"
+    implementation("androidx.camera:camera-core:$camerax_version")
+    implementation("androidx.camera:camera-camera2:$camerax_version")
+    implementation("androidx.camera:camera-lifecycle:$camerax_version")
+    implementation("androidx.camera:camera-view:$camerax_version")
+    implementation("androidx.camera:camera-extensions:$camerax_version")
+
+    // Media3 Transformer: shrinks product videos to 720p H.264 before uploading them
+    val media3_version = "1.4.1"
+    implementation("androidx.media3:media3-transformer:$media3_version")
+    implementation("androidx.media3:media3-effect:$media3_version")
+    implementation("androidx.media3:media3-common:$media3_version")
 
     // Test
     testImplementation("junit:junit:4.13.2")

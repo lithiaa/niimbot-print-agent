@@ -34,7 +34,7 @@ object PosProductRules {
         hargaJual = product.hargaJual,
         qty = qty,
         jumlahBarangMasuk = jumlahBarangMasuk,
-        supplierCode = product.supplier?.codeForLabel,
-        supplierId = product.supplier?.id
+        supplierCode = product.labelSupplier?.codeForLabel,
+        supplierId = product.labelSupplier?.id
     )
 }

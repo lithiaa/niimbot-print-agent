@@ -8,16 +8,16 @@ Aplikasi Android untuk toko yang memakai **Lithia POS**. Aplikasi ini mencetak l
 
 | Menu | Fungsi |
 |---|---|
-| **Dasbor** | Statistik barang POS (total barang, total stok, stok menipis, stok habis) beserta daftar barang yang perlu ditambah. Pintasan ke Pesanan Supplier dan Log Aktivitas. |
-| **Printer** | Hubungkan XPrinter yang sudah di-pair, pilih DPI, uji cetak, antrean cetak, label peringatan pembeli (unboxing & review Shopee), cetak resi dari PDF. |
+| **Dasbor** | Statistik barang POS (total barang, total stok, stok menipis, stok habis) beserta daftar barang yang perlu ditambah. Kartu fitur lainnya: Price List supplier (cari harga part, perkiraan modal dengan potongan yang bisa diatur, bawaan −19%), Pesanan Supplier, Bingkai Foto, Label Peringatan (unboxing & review Shopee), Resi PDF (pilihan ukuran kertas 100×150, 100×100, 100×75 mm atau ukuran sendiri, dan jumlah salinan), dan Log Aktivitas. |
+| **Printer** | Hubungkan XPrinter yang sudah di-pair, pilih DPI, uji cetak, antrean cetak. |
 | **Buat Label** | Form label barang dengan pratinjau langsung, SKU otomatis atau pindai SKU, kode harga beli tersandi, 4 ukuran label (50×30, 50×20, 40×30, 30×20 mm), desain Barcode (Code128) atau QR Code. Tombol **Perbarui Sistem & cetak** menyimpan barang dan stok ke POS lalu mencetak label. |
-| **Info Barang** | Daftar barang POS dengan filter, pencarian, dan halaman. Detail dan galeri foto, ubah barang beserta foto kamera, cetak ulang label, impor/ekspor Excel (.xlsx). |
-| **Pengaturan** | Login Lithia POS, port server lokal, pembaruan aplikasi. |
+| **Info Barang** | Daftar barang POS dengan filter, pencarian, dan halaman. Detail dan galeri foto serta video, ubah barang beserta foto dan video (maks. 3 × 30 detik, dikompres ke 720p), cetak ulang label, impor/ekspor Excel (.xlsx). |
+| **Pengaturan** | Login Lithia POS, log aktivitas, pembaruan aplikasi. |
 
 Layar tambahan: **Pesanan Supplier** (status `pending` → `dipesan` → `diterima` / `dibatalkan`), **Log Aktivitas** POS, dan **Riwayat** cetak lokal.
 
 Fitur di latar belakang:
-- **Server HTTP lokal** (port default 8080) untuk menerima perintah cetak dari sistem lain.
+- **Server HTTP lokal** (port tetap 8080) untuk menerima perintah cetak dari sistem lain.
 - **Foreground service** yang memproses antrean cetak.
 - **Auto-start** saat tablet menyala.
 - **Pembaruan mandiri** dari `update.lithiaproject.site` dengan verifikasi SHA-256 dan sertifikat APK.

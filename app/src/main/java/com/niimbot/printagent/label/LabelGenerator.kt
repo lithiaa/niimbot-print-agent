@@ -1,5 +1,6 @@
 package com.niimbot.printagent.label
 
+import com.niimbot.printagent.util.AppLanguage
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
@@ -76,29 +77,6 @@ object LabelGenerator {
         return bitmap
     }
 
-    fun generateLabelFromJson(jsonData: Map<String, Any>): Bitmap {
-        val nama = jsonData["nama"] as? String ?: "Tidak diketahui"
-        val hargaJual = (jsonData["harga_jual"] as? Number
-            ?: jsonData["hargaJual"] as? Number
-            ?: 0L).toLong()
-        val hargaBeli = (jsonData["harga_beli"] as? Number
-            ?: jsonData["hargaBeli"] as? Number
-            ?: 0L).toLong()
-        val sku = jsonData["sku"] as? String
-            ?: jsonData["kode_barang"] as? String
-            ?: "000000"
-        val satuan = jsonData["satuan"] as? String ?: "pcs"
-        val barcodeData = jsonData["barcode"] as? String
-        val labelDesign = LabelDesign.fromName(
-            jsonData["labelDesign"] as? String ?: jsonData["label_layout"] as? String
-        )
-
-        return generateLabel(
-            nama, hargaJual, hargaBeli, sku, satuan, barcodeData,
-            labelDesign = labelDesign
-        )
-    }
-
     private fun drawBarcodeDesign(
         canvas: Canvas,
         paint: Paint,
@@ -124,7 +102,7 @@ object LabelGenerator {
             supplierCode.orEmpty()
         )
         drawProductName(
-            canvas, paint, nama.trim().ifEmpty { "Nama barang" },
+            canvas, paint, nama.trim().ifEmpty { AppLanguage.text("Nama barang", "Item name") },
             metrics.productName.toPixels(width, height)
         )
         drawTextInBounds(
@@ -153,7 +131,7 @@ object LabelGenerator {
         val metrics = QrLabelMetrics.forSize(labelSize)
         drawQrCode(canvas, metrics.qrCode.toPixels(width, height), qrContent)
         drawProductName(
-            canvas, paint, nama.trim().ifEmpty { "Nama barang" },
+            canvas, paint, nama.trim().ifEmpty { AppLanguage.text("Nama barang", "Item name") },
             metrics.productName.toPixels(width, height)
         )
         drawTextInBounds(

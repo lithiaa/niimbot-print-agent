@@ -28,7 +28,7 @@ internal object LabelPrefillContract {
     private const val SUPPLIER_DISPLAY = "supplier_display"
 
     fun fromProduct(product: PosProduct): LabelPrefill {
-        val supplier = product.supplier
+        val supplier = product.labelSupplier
         val supplierDisplay = supplier?.let {
             if (it.codeForLabel == it.displayName) it.displayName
             else "${it.displayName} - ${it.codeForLabel}"

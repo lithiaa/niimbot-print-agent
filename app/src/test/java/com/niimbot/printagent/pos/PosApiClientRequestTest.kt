@@ -2,6 +2,7 @@ package com.niimbot.printagent.pos
 
 import com.niimbot.printagent.label.LabelData
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.json.Json
 import okhttp3.OkHttpClient
 import okhttp3.Protocol
@@ -198,6 +199,7 @@ class PosApiClientRequestTest {
             PosProduct("SKU-1", "Barang", 100, 150, stok = 9, id = 42),
             jumlahBarangMasuk = 4,
             hargaSatuan = 100L,
+            supplierId = 7L,
             operationId = operationId
         )
 
@@ -208,7 +210,7 @@ class PosApiClientRequestTest {
         assertNull(recorder.request.header("X-Integration-Key"))
         assertEquals(
             "{\"barang_id\":42,\"jumlah\":4,\"harga_satuan\":100," +
-                "\"keterangan\":\"Lithia Label Printer | OPERATION_ID=$operationId\"}",
+                "\"keterangan\":\"Lithia Label Printer | OPERATION_ID=$operationId\",\"supplier_id\":7}",
             recorder.request.bodyText()
         )
         assertEquals(13, (result as PosApiResult.Success).value.stok)
@@ -630,6 +632,89 @@ class PosApiClientRequestTest {
     }
 
     @Test
+    fun `set primary photo puts to the photo primary endpoint then reloads detail`() = runBlocking {
+        val recorder = RecordingResponder(responseJson)
+        val api = PosApiClient(recorder.client, Json { ignoreUnknownKeys = true })
+
+        val result = api.setPrimaryProductPhoto("https://pos.example/base/", "secret", 42, 77)
+
+        assertTrue(result is PosApiResult.Success)
+        assertEquals(listOf("PUT", "GET"), recorder.requests.map { it.method })
+        assertEquals("/base/api/barang/42/photos/77/primary", recorder.requests.first().url.encodedPath)
+        assertEquals("/base/api/barang/42", recorder.requests.last().url.encodedPath)
+        assertEquals("Bearer secret", recorder.requests.first().header("Authorization"))
+    }
+
+    @Test
+    fun `link supplier posts supplier id to product suppliers then reloads detail`() = runBlocking {
+        val recorder = RecordingResponder(responseJson)
+        val api = PosApiClient(recorder.client, Json { ignoreUnknownKeys = true })
+
+        val result = api.linkProductSupplier("https://pos.example/base/", "secret", 42, 7)
+
+        assertTrue(result is PosApiResult.Success)
+        assertEquals(listOf("POST", "GET"), recorder.requests.map { it.method })
+        assertEquals("/base/api/barang/42/suppliers", recorder.requests.first().url.encodedPath)
+        assertEquals("{\"supplier_id\":7}", recorder.requests.first().bodyText())
+        assertEquals("/base/api/barang/42", recorder.requests.last().url.encodedPath)
+    }
+
+    @Test
+    fun `unlink supplier deletes the product supplier link then reloads detail`() = runBlocking {
+        val recorder = RecordingResponder(responseJson)
+        val api = PosApiClient(recorder.client, Json { ignoreUnknownKeys = true })
+
+        val result = api.unlinkProductSupplier("https://pos.example/base/", "secret", 42, 7)
+
+        assertTrue(result is PosApiResult.Success)
+        assertEquals(listOf("DELETE", "GET"), recorder.requests.map { it.method })
+        assertEquals("/base/api/barang/42/suppliers/7", recorder.requests.first().url.encodedPath)
+    }
+
+    @Test
+    fun `stock-in history filters by product and supplier and keeps only matching stock-in rows`() = runBlocking {
+        val recorder = RecordingResponder(
+            """{"total":3,"page":1,"limit":100,"data":[
+                {"id":3,"tanggal":"2026-11-18 10:00:00","jenis":"masuk","jumlah":5,"harga_satuan":12000,
+                 "supplier_id":7,"supplier_nama":"Toko A"},
+                {"id":2,"tanggal":"2026-11-17 10:00:00","jenis":"masuk","jumlah":5,"harga_satuan":11000,
+                 "supplier_id":8,"supplier_nama":"Toko B"},
+                {"id":1,"tanggal":"2026-11-16 10:00:00","jenis":"keluar","jumlah":1,"harga_satuan":15000,
+                 "supplier_id":7}
+            ]}"""
+        )
+        val api = PosApiClient(recorder.client, Json { ignoreUnknownKeys = true })
+
+        val result = api.listProductStockInHistory("https://pos.example/base/", "secret", 42, supplierId = 7)
+
+        val url = recorder.request.url
+        assertEquals("/base/api/stok/riwayat", url.encodedPath)
+        assertEquals("42", url.queryParameter("barang_id"))
+        assertEquals("7", url.queryParameter("supplier_id"))
+        assertEquals("masuk", url.queryParameter("jenis"))
+        assertEquals("Bearer secret", recorder.request.header("Authorization"))
+        val rows = (result as PosApiResult.Success).value.data
+        assertEquals(listOf(3L), rows.map { it.id })
+        assertEquals(12000L, rows.single().hargaSatuan)
+        assertEquals("Toko A", rows.single().recordedSupplierName)
+    }
+
+    @Test
+    fun `product supplier last price fields are decoded`() {
+        val product = Json { ignoreUnknownKeys = true }.decodeFromString<PosProduct>(
+            """{"sku":"S","nama":"N","harga_modal":1,"harga_jual":2,"suppliers":[
+                {"id":7,"nama":"Toko A","is_primary":true,"harga_terakhir":12000,
+                 "tanggal_masuk_terakhir":"2026-11-18 10:00:00"},
+                {"id":8,"nama":"Toko B","harga_terakhir":null}
+            ]}"""
+        )
+
+        assertEquals(12000L, product.suppliers[0].hargaTerakhir)
+        assertEquals("2026-11-18 10:00:00", product.suppliers[0].tanggalMasukTerakhir)
+        assertNull(product.suppliers[1].hargaTerakhir)
+    }
+
+    @Test
     fun `photo read resolves backend relative storage URL`() = runBlocking {
         val recorder = RecordingResponder("photo-bytes")
         val api = PosApiClient(recorder.client, Json { ignoreUnknownKeys = true })
@@ -717,6 +802,137 @@ class PosApiClientRequestTest {
         assertEquals("DELETE", recorder.request.method)
         assertEquals("/base/api/pesanan-supplier/7", recorder.request.url.encodedPath)
         assertEquals("", recorder.request.bodyText())
+    }
+
+    @Test
+    fun `video upload posts multipart file duration and thumbnail then reloads product`() = runBlocking {
+        val recorder = RecordingResponder(responseJson)
+        val api = PosApiClient(recorder.client, Json { ignoreUnknownKeys = true })
+        val file = java.io.File.createTempFile("video-test", ".mp4").apply {
+            writeBytes(byteArrayOf(0, 0, 0, 0x18) + "ftypisom".toByteArray())
+            deleteOnExit()
+        }
+        val upload = PosVideoUpload(file, "video/mp4", "video-test.mp4", 12_500, byteArrayOf(1, 2, 3))
+
+        val result = api.updateProductVideos("https://pos.example/", "secret", 42, uploads = listOf(upload))
+
+        assertTrue(result is PosApiResult.Success)
+        val post = recorder.requests.first()
+        assertEquals("POST", post.method)
+        assertEquals("/api/barang/42/videos", post.url.encodedPath)
+        assertEquals("Bearer secret", post.header("Authorization"))
+        val body = post.bodyText()
+        assertTrue(body.contains("name=\"file\"; filename=\"video-test.mp4\""))
+        assertTrue(body.contains("Content-Type: video/mp4"))
+        assertTrue(body.contains("name=\"durasi_detik\""))
+        assertTrue(body.contains("12.50"))
+        assertTrue(body.contains("name=\"thumbnail\"; filename=\"thumbnail.jpg\""))
+        assertEquals("GET", recorder.requests.last().method)
+        assertEquals("/api/barang/42", recorder.requests.last().url.encodedPath)
+    }
+
+    @Test
+    fun `video delete targets the video id and ignores an already deleted video`() = runBlocking {
+        val recorder = RecordingResponder(responseJson)
+        val api = PosApiClient(recorder.client, Json { ignoreUnknownKeys = true })
+
+        val result = api.updateProductVideos("https://pos.example/", "secret", 42, deleteVideoIds = listOf(5, 5))
+
+        assertTrue(result is PosApiResult.Success)
+        val deletes = recorder.requests.filter { it.method == "DELETE" }
+        assertEquals(1, deletes.size)
+        assertEquals("/api/barang/42/videos/5", deletes.single().url.encodedPath)
+    }
+
+    @Test
+    fun `video upload explains when the backend has no video endpoint`() = runBlocking {
+        val recorder = RecordingResponder("""{"detail":"Not Found"}""", statusCode = 404)
+        val api = PosApiClient(recorder.client, Json { ignoreUnknownKeys = true })
+        val file = java.io.File.createTempFile("video-test", ".mp4").apply {
+            writeBytes(ByteArray(64))
+            deleteOnExit()
+        }
+        val upload = PosVideoUpload(file, "video/mp4", "video-test.mp4", 5_000, null)
+
+        val result = api.updateProductVideos("https://pos.example/", "secret", 42, uploads = listOf(upload))
+
+        assertTrue(result is PosApiResult.Failure)
+        assertTrue((result as PosApiResult.Failure).message.contains("belum mendukung video"))
+    }
+
+    @Test
+    fun `video upload is refused locally when the file is too long`() = runBlocking {
+        val recorder = RecordingResponder(responseJson)
+        val api = PosApiClient(recorder.client, Json { ignoreUnknownKeys = true })
+        val file = java.io.File.createTempFile("video-test", ".mp4").apply {
+            writeBytes(ByteArray(64))
+            deleteOnExit()
+        }
+        val upload = PosVideoUpload(file, "video/mp4", "video-test.mp4", 45_000, null)
+
+        val result = api.updateProductVideos("https://pos.example/", "secret", 42, uploads = listOf(upload))
+
+        assertTrue(result is PosApiResult.Failure)
+        assertTrue(recorder.requests.isEmpty())
+    }
+
+    @Test
+    fun `price list search sends query source and page and decodes linked product`() = runBlocking {
+        val recorder = RecordingResponder(
+            """{"total":41,"page":2,"limit":30,"data":[{"id":7,"source_code":"MMKSI_2026_05",""" +
+                """"source_name":"MMKSI Price List Mei 2026","brand":"Mitsubishi Motors","part_no":"1000A406",""" +
+                """"part_name":"GSKT KIT","model":null,"price":3070000,"previous_price":2790000,""" +
+                """"effective_date":"2026-05-01","barang":{"id":42,"sku":"1000A406","nama":"Gasket","stok":3,"harga_jual":3200000}}]}"""
+        )
+        val api = PosApiClient(recorder.client, Json { ignoreUnknownKeys = true })
+
+        val result = api.searchPriceList("https://pos.example/base/", "token-123", "  1000a  406 ", "MMKSI_2026_05", page = 2)
+
+        assertTrue(result is PosApiResult.Success)
+        val page = (result as PosApiResult.Success).value
+        assertEquals(41, page.total)
+        assertEquals(42L, page.data.single().barang?.id)
+        assertEquals(3_070_000L, page.data.single().price)
+        assertEquals("/base/api/price-lists/items", recorder.request.url.encodedPath)
+        assertEquals("1000a 406", recorder.request.url.queryParameter("search"))
+        assertEquals("MMKSI_2026_05", recorder.request.url.queryParameter("source"))
+        assertEquals("2", recorder.request.url.queryParameter("page"))
+        assertEquals("30", recorder.request.url.queryParameter("limit"))
+        assertEquals("Bearer token-123", recorder.request.header("Authorization"))
+    }
+
+    @Test
+    fun `price list search without text or source omits those parameters`() = runBlocking {
+        val recorder = RecordingResponder("""{"total":0,"page":1,"limit":30,"data":[]}""")
+        val api = PosApiClient(recorder.client, Json { ignoreUnknownKeys = true })
+
+        api.searchPriceList("https://pos.example", "token-123", "   ", null, page = 1)
+
+        assertNull(recorder.request.url.queryParameter("search"))
+        assertNull(recorder.request.url.queryParameter("source"))
+    }
+
+    @Test
+    fun `price list 404 means the server does not support it yet`() = runBlocking {
+        val recorder = RecordingResponder("""{"detail":"Not Found"}""", statusCode = 404)
+        val api = PosApiClient(recorder.client, Json { ignoreUnknownKeys = true })
+
+        assertEquals(PosApiResult.NotFound, api.listPriceListSources("https://pos.example", "token-123"))
+        assertEquals(PosApiResult.NotFound, api.searchPriceList("https://pos.example", "token-123", "", null, 1))
+    }
+
+    @Test
+    fun `price list sources are decoded`() = runBlocking {
+        val recorder = RecordingResponder(
+            """[{"id":1,"code":"FUSO_2026","name":"Fuso (KTB) Price List 2026","brand":"Mitsubishi Fuso",""" +
+                """"effective_date":"2026-01-01","item_count":10889,"imported_at":"2026-12-04T10:00:00"}]"""
+        )
+        val api = PosApiClient(recorder.client, Json { ignoreUnknownKeys = true })
+
+        val result = api.listPriceListSources("https://pos.example", "token-123")
+
+        assertEquals(10_889, (result as PosApiResult.Success).value.single().itemCount)
+        assertEquals("/api/price-lists/sources", recorder.request.url.encodedPath)
     }
 
     private class RecordingResponder(responseJson: String, private val statusCode: Int? = null) {

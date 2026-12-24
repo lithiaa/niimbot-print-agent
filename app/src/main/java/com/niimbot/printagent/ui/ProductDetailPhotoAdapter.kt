@@ -100,7 +100,7 @@ class ProductDetailPhotoAdapter(
         }
 
         private fun showPlaceholder() {
-            val padding = (58 * itemView.resources.displayMetrics.density).toInt()
+            val padding = (36 * itemView.resources.displayMetrics.density).toInt()
             image.setPadding(padding, padding, padding, padding)
             image.scaleType = ImageView.ScaleType.CENTER_INSIDE
             image.setImageResource(R.drawable.ic_photo_placeholder)
