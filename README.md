@@ -20,7 +20,7 @@ Fitur di latar belakang:
 - **Server HTTP lokal** (port tetap 8080) untuk menerima perintah cetak dari sistem lain.
 - **Foreground service** yang memproses antrean cetak.
 - **Auto-start** saat tablet menyala.
-- **Pembaruan mandiri** dari `update.lithiaproject.site` dengan verifikasi SHA-256 dan sertifikat APK.
+- **Pembaruan mandiri** dari server POS (`api-ijm.lithiaproject.site/api/app-updates`) dengan verifikasi SHA-256 dan sertifikat APK.
 
 ## Build cepat
 

@@ -276,7 +276,7 @@ Server lokal hanya dimaksudkan untuk jaringan lokal (LAN). Sistem lain harus ber
 
 ## 🔄 8. Pembaruan Aplikasi
 
-- Aplikasi mengecek `https://update.lithiaproject.site/latest.json` saat dibuka, dan bisa dicek manual lewat **Pengaturan → Pembaruan Aplikasi → Periksa Pembaruan**.
+- File pembaruan disimpan di server POS. Aplikasi mengecek `https://api-ijm.lithiaproject.site/api/app-updates/latest.json` saat dibuka (tanpa login), dan bisa dicek manual lewat **Pengaturan → Pembaruan Aplikasi → Periksa Pembaruan**.
 - APK diunduh lalu diverifikasi **ukuran, SHA-256, package ID, versionCode, dan sertifikat penanda tangan** sebelum dipasang.
 - Saat pertama kali update, Android meminta izin **Install unknown apps** untuk aplikasi ini.
 - Format manifest dan detail rilis: [docs/self-hosted-updates.md](docs/self-hosted-updates.md).
@@ -287,18 +287,19 @@ Server lokal hanya dimaksudkan untuk jaringan lokal (LAN). Sistem lain harus ber
    ```bash
    tools/release/publish-update.sh --notes "Perubahan pertama" --notes "Perubahan kedua"
    ```
-   Script ini membuat APK rilis, memeriksa tanda tangannya, mengunggah APK ke `releases/{versionCode}/`, lalu terakhir mengunggah `latest.json`. Tambahkan `--dry-run` untuk mencoba tanpa mengunggah.
-3. Host dan user SSH server disimpan di `~/.lithia-signing/update-server.env` (`LITHIA_UPDATE_SSH=user@host`).
+   Script ini membuat APK rilis, memeriksa tanda tangan, package, dan versinya, lalu mengunggahnya ke API POS. Server membuat `latest.json` sendiri. Tambahkan `--dry-run` untuk mencoba tanpa mengunggah.
+3. Script meminta username dan password **admin POS** (password tidak tampil). Password dan token tidak disimpan ke file mana pun.
+4. `versionCode` harus lebih tinggi dari rilis terakhir, dan satu `versionCode` hanya bisa diunggah sekali.
 
 ### Kunci tanda tangan — wajib dibackup
 - APK rilis ditandatangani dengan kunci di `~/.lithia-signing/` (`lithia-label-printer-release.jks` dan `signing.properties`). Kedua file ini **tidak** masuk Git dan **tidak** boleh diunggah ke server.
-- Simpan salinannya di tempat aman (misalnya flashdisk terenkripsi dan password manager). **Kalau kunci ini hilang, tablet yang sudah terpasang tidak bisa diperbarui lagi.**
+- Simpan salinannya di tempat aman (misalnya flashdisk terenkripsi dan password manager). **Kalau kunci ini hilang, tablet yang sudah terpasang tidak bisa diperbarui lagi.** Server juga mengunci sertifikat rilis pertama, jadi APK dengan kunci lain selalu ditolak.
 
 ### Pindah dari versi lama (sekali saja)
 Versi sebelum 1.1.0 ditandatangani kunci debug, sehingga tidak bisa langsung diperbarui ke versi rilis. Di setiap tablet:
 1. Catat login POS dan pengaturan, karena data lokal (login, riwayat cetak, log, pairing printer) akan terhapus.
 2. Uninstall aplikasi lama.
-3. Pasang APK rilis, misalnya dengan membuka `https://update.lithiaproject.site/releases/2/app-release.apk` di browser tablet.
+3. Pasang APK rilis, misalnya dengan membuka `https://api-ijm.lithiaproject.site/api/app-updates/releases/2/app-release.apk` di browser tablet.
 4. Login POS dan pair printer lagi. Setelah itu pembaruan berikutnya cukup lewat **Periksa Pembaruan** tanpa kehilangan data.
 
 ---

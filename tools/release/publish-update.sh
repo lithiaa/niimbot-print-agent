@@ -1,24 +1,23 @@
 #!/usr/bin/env bash
-# Builds a signed release APK and publishes it to update.lithiaproject.site, following
-# docs/self-hosted-updates.md: the APK goes up first under a new version folder, latest.json last.
+# Builds a signed release APK and publishes it through the POS legacy update API
+# (https://api-ijm.lithiaproject.site/api/app-updates), following docs/self-hosted-updates.md.
 #
-# Usage (Git Bash or any POSIX shell, from the repository root):
+# Usage (Git Bash, from the repository root):
 #   tools/release/publish-update.sh --notes "Perubahan pertama" --notes "Perubahan kedua"
-#   tools/release/publish-update.sh --notes-file notes.txt --required
-#   tools/release/publish-update.sh --dry-run --notes "..."      # build + latest.json only, no upload
+#   tools/release/publish-update.sh --notes-file notes.txt --required --min-version 2
+#   tools/release/publish-update.sh --dry-run --notes "..."     # build and check only, no upload
 #
-# Server settings come from ~/.lithia-signing/update-server.env (or the environment):
-#   LITHIA_UPDATE_SSH=user@host            SSH target of the update server
-#   LITHIA_UPDATE_ROOT=/var/www/lithia-updates/public   public DocumentRoot
-#   LITHIA_UPDATE_SSH_PORT=22              optional
+# Upload needs a POS admin account. Give it through POS_ADMIN_USERNAME / POS_ADMIN_PASSWORD, or the
+# script asks for it (password hidden). The password and token are never written to disk, printed,
+# or passed on a command line.
 set -euo pipefail
 
-ORIGIN="https://update.lithiaproject.site"
+API="https://api-ijm.lithiaproject.site"
+UPDATE_API="$API/api/app-updates"
+PACKAGE="com.niimbot.printagent"
+MAX_APK_BYTES=$((95 * 1024 * 1024))
 REPO_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
-CONFIG="${LITHIA_UPDATE_CONFIG:-$HOME/.lithia-signing/update-server.env}"
-[ -f "$CONFIG" ] && . "$CONFIG"
-ROOT="${LITHIA_UPDATE_ROOT:-/var/www/lithia-updates/public}"
-PORT="${LITHIA_UPDATE_SSH_PORT:-22}"
+WORK="$REPO_ROOT/app/build/update-release"
 
 notes=()
 required=false
@@ -28,12 +27,13 @@ while [ $# -gt 0 ]; do
     case "$1" in
         --notes) notes+=("$2"); shift 2 ;;
         --notes-file) while IFS= read -r line || [ -n "$line" ]; do
+                line="${line%$'\r'}"
                 [ -n "${line// }" ] && notes+=("$line")
             done < "$2"; shift 2 ;;
         --required) required=true; shift ;;
         --min-version) min_version="$2"; shift 2 ;;
         --dry-run) dry_run=true; shift ;;
-        -h|--help) sed -n '2,15p' "$0"; exit 0 ;;
+        -h|--help) sed -n '2,12p' "$0"; exit 0 ;;
         *) echo "Unknown option: $1" >&2; exit 2 ;;
     esac
 done
@@ -41,87 +41,130 @@ done
 
 fail() { echo "ERROR: $*" >&2; exit 1; }
 
+py=""
+for candidate in python3 python; do
+    if command -v "$candidate" >/dev/null && "$candidate" -c "pass" 2>/dev/null; then py="$candidate"; break; fi
+done
+[ -n "$py" ] || fail "Python 3 is required"
+json_field() { "$py" -I -c 'import json,sys; print(json.load(sys.stdin)[sys.argv[1]])' "$1"; }
+
 gradle_file="$REPO_ROOT/app/build.gradle.kts"
 version_code="$(sed -n 's/^ *versionCode = \([0-9]\+\).*/\1/p' "$gradle_file" | head -1)"
 version_name="$(sed -n 's/^ *versionName = "\([^"]\+\)".*/\1/p' "$gradle_file" | head -1)"
 [ -n "$version_code" ] && [ -n "$version_name" ] || fail "versionCode/versionName not found in $gradle_file"
-min_version="${min_version:-1}"
-echo "Release $version_name (versionCode $version_code)"
-
-# A published versionCode is never reused: the app only offers strictly higher versions.
-published_code="$(curl -fsS --max-time 20 "$ORIGIN/latest.json" 2>/dev/null \
-    | python -I -c 'import json,sys; print(json.load(sys.stdin)["versionCode"])' 2>/dev/null || true)"
-if [ -n "$published_code" ] && [ "$version_code" -le "$published_code" ]; then
-    fail "server already publishes versionCode $published_code; raise versionCode in app/build.gradle.kts first"
+if [ -n "$min_version" ] && { [ "$min_version" -lt 1 ] || [ "$min_version" -gt "$version_code" ]; }; then
+    fail "--min-version must be between 1 and $version_code"
 fi
+echo "Release $version_name (versionCode $version_code)"
+mkdir -p "$WORK"
+
+# The server only accepts a strictly higher versionCode; check first to avoid a wasted build.
+status="$(curl -sS --max-time 20 -o "$WORK/latest-check.json" -w '%{http_code}' "$UPDATE_API/latest.json" || true)"
+case "$status" in
+    200) published_code="$(json_field versionCode < "$WORK/latest-check.json")"
+         echo "Server publishes versionCode $published_code"
+         [ "$version_code" -gt "$published_code" ] \
+             || fail "raise versionCode in app/build.gradle.kts above $published_code first" ;;
+    404) echo "Server has no release yet: this first release locks the package and signing certificate." ;;
+    *) fail "cannot read $UPDATE_API/latest.json (HTTP $status)" ;;
+esac
+rm -f "$WORK/latest-check.json"
 
 echo "Building release APK…"
 (cd "$REPO_ROOT" && ./gradlew --quiet assembleRelease)
-apk="$REPO_ROOT/app/build/outputs/apk/release/app-release.apk"
+apk_dir="$REPO_ROOT/app/build/outputs/apk/release"
+apk="$apk_dir/app-release.apk"
 [ -f "$apk" ] || fail "release APK not found; is ~/.lithia-signing/signing.properties present?"
 
 sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-${LOCALAPPDATA:-}/Android/Sdk}}"
 build_tools="$(ls -d "$sdk"/build-tools/* 2>/dev/null | sort -V | tail -1)"
-apksigner="$build_tools/apksigner"; [ -f "$apksigner.bat" ] && apksigner="$apksigner.bat"
-"$apksigner" verify "$apk" >/dev/null || fail "APK is not signed; check ~/.lithia-signing/signing.properties"
-signer="$("$apksigner" verify --print-certs "$apk" | sed -n 's/.*certificate SHA-256 digest: //p' | head -1)"
-echo "Signer SHA-256: $signer"
-
+[ -n "$build_tools" ] || fail "Android build-tools not found under $sdk"
+tool() {
+    if [ -f "$build_tools/$1.bat" ]; then echo "$build_tools/$1.bat"
+    elif [ -f "$build_tools/$1.exe" ]; then echo "$build_tools/$1.exe"
+    else echo "$build_tools/$1"; fi
+}
+"$(tool apksigner)" verify "$apk" >/dev/null || fail "APK is not signed; check ~/.lithia-signing/signing.properties"
+signer="$("$(tool apksigner)" verify --print-certs "$apk" | sed -n 's/.*certificate SHA-256 digest: //p' | head -1)"
+badging="$("$(tool aapt2)" dump badging "$apk" | head -1)"
+apk_package="$(sed -n "s/.*package: name='\([^']*\)'.*/\1/p" <<<"$badging")"
+apk_code="$(sed -n "s/.*versionCode='\([^']*\)'.*/\1/p" <<<"$badging")"
+[ "$apk_package" = "$PACKAGE" ] || fail "APK package is '$apk_package', expected $PACKAGE"
+[ "$apk_code" = "$version_code" ] || fail "APK versionCode is '$apk_code', expected $version_code"
 sha256="$(sha256sum "$apk" | cut -d' ' -f1)"
 size="$(wc -c < "$apk" | tr -d ' ')"
-apk_url="$ORIGIN/releases/$version_code/app-release.apk"
+[ "$size" -le "$MAX_APK_BYTES" ] || fail "APK is $size bytes; the server accepts at most 95 MiB"
+release_notes="$(printf '%s\n' "${notes[@]}")"
 
-out="$REPO_ROOT/app/build/update-release/$version_code"
-mkdir -p "$out"
-cp "$apk" "$out/app-release.apk"
-python -I - "$out/latest.json" "$version_code" "$version_name" "$min_version" "$required" \
-    "$apk_url" "$sha256" "$size" "${notes[@]}" <<'PY'
-import json, sys
-path, code, name, minimum, required, url, sha, size, *notes = sys.argv[1:]
-manifest = {
-    "versionCode": int(code),
-    "versionName": name,
-    "minimumVersionCode": int(minimum),
-    "required": required == "true",
-    "apkUrl": url,
-    "sha256": sha,
-    "sizeBytes": int(size),
-    "releaseNotes": notes,
-}
-assert 0 < manifest["minimumVersionCode"] <= manifest["versionCode"], "minimumVersionCode out of range"
-with open(path, "w", encoding="utf-8") as f:
-    json.dump(manifest, f, ensure_ascii=False, indent=2)
-    f.write("\n")
-PY
-echo "Prepared $out (sha256 $sha256, $size bytes)"
-cat "$out/latest.json"
+echo "Package:        $apk_package"
+echo "Signer SHA-256: $signer"
+echo "APK SHA-256:    $sha256 ($size bytes)"
+echo "Required:       $required, minimumVersionCode: ${min_version:-server default}"
+echo "Release notes:"; printf '  - %s\n' "${notes[@]}"
 
 if $dry_run; then
     echo "Dry run: nothing uploaded."
     exit 0
 fi
 
-[ -n "${LITHIA_UPDATE_SSH:-}" ] || fail "set LITHIA_UPDATE_SSH=user@host in $CONFIG"
-ssh_cmd=(ssh -p "$PORT" -o BatchMode=yes "$LITHIA_UPDATE_SSH")
-remote_dir="$ROOT/releases/$version_code"
+username="${POS_ADMIN_USERNAME:-}"
+password="${POS_ADMIN_PASSWORD:-}"
+if [ -z "$username" ] || [ -z "$password" ]; then
+    [ -t 0 ] || fail "set POS_ADMIN_USERNAME and POS_ADMIN_PASSWORD, or run in a terminal to be asked"
+    [ -n "$username" ] || read -r -p "Username admin POS: " username
+    [ -n "$password" ] || { read -r -s -p "Password admin POS: " password; echo; }
+fi
 
-echo "Uploading APK to $LITHIA_UPDATE_SSH:$remote_dir…"
-"${ssh_cmd[@]}" "test ! -e '$remote_dir/app-release.apk'" \
-    || fail "$remote_dir/app-release.apk already exists on the server; never overwrite a published version"
-"${ssh_cmd[@]}" "mkdir -p '$remote_dir'"
-scp -P "$PORT" -o BatchMode=yes "$out/app-release.apk" "$LITHIA_UPDATE_SSH:$remote_dir/app-release.apk.tmp"
-remote_sha="$("${ssh_cmd[@]}" "sha256sum '$remote_dir/app-release.apk.tmp'" | cut -d' ' -f1)"
-[ "$remote_sha" = "$sha256" ] || fail "uploaded APK hash differs ($remote_sha)"
-"${ssh_cmd[@]}" "mv '$remote_dir/app-release.apk.tmp' '$remote_dir/app-release.apk' && chmod 644 '$remote_dir/app-release.apk'"
+echo "Logging in to POS as admin…"
+login_body="$(USERNAME="$username" PASSWORD="$password" "$py" -I -c \
+    'import json,os; print(json.dumps({"username": os.environ["USERNAME"], "password": os.environ["PASSWORD"]}))')"
+unset password POS_ADMIN_PASSWORD
+login_response="$(printf '%s' "$login_body" | curl -sS --max-time 30 -X POST "$API/api/auth/login" \
+    -H "Content-Type: application/json" --data-binary @- -w '\n%{http_code}')" || true
+unset login_body
+login_status="${login_response##*$'\n'}"
+[ "$login_status" = "200" ] || fail "login failed (HTTP $login_status)"
+token="$(printf '%s' "${login_response%$'\n'*}" | json_field access_token)"
+unset login_response
+[ -n "$token" ] || fail "login response has no access_token"
 
-echo "Publishing latest.json…"
-scp -P "$PORT" -o BatchMode=yes "$out/latest.json" "$LITHIA_UPDATE_SSH:$ROOT/latest.json.tmp"
-"${ssh_cmd[@]}" "chmod 644 '$ROOT/latest.json.tmp' && mv '$ROOT/latest.json.tmp' '$ROOT/latest.json'"
+echo "Uploading APK…"
+form=(-F "file=@app-release.apk;type=application/vnd.android.package-archive"
+      --form-string "releaseNotes=$release_notes"
+      --form-string "required=$required")
+[ -n "$min_version" ] && form+=(--form-string "minimumVersionCode=$min_version")
+# The token reaches curl through stdin (--config -), so it never shows up in the process list.
+upload_response="$(cd "$apk_dir" && printf 'header = "Authorization: Bearer %s"\n' "$token" \
+    | curl -sS --max-time 900 --config - -X POST "$UPDATE_API/releases" "${form[@]}" -w '\n%{http_code}')" || true
+unset token
+upload_status="${upload_response##*$'\n'}"
+upload_body="${upload_response%$'\n'*}"
+case "$upload_status" in
+    201) ;;
+    401|403) fail "upload refused (HTTP $upload_status): log in with a POS admin account. $upload_body" ;;
+    409) fail "upload refused (HTTP 409): $upload_body" ;;
+    413) fail "upload refused (HTTP 413): APK is larger than 95 MiB" ;;
+    422) fail "upload refused (HTTP 422): $upload_body" ;;
+    *) fail "upload failed (HTTP $upload_status): $upload_body" ;;
+esac
+echo "Published (HTTP 201):"
+printf '%s\n' "$upload_body" | "$py" -I -m json.tool
 
 echo "Checking the public files…"
-public_sha="$(curl -fsS --max-time 120 "$apk_url" | sha256sum | cut -d' ' -f1)"
-[ "$public_sha" = "$sha256" ] || fail "public APK hash differs ($public_sha); check the web server and Cloudflare cache"
-public_code="$(curl -fsS --max-time 20 -H 'Cache-Control: no-cache' "$ORIGIN/latest.json" \
-    | python -I -c 'import json,sys; print(json.load(sys.stdin)["versionCode"])')"
-[ "$public_code" = "$version_code" ] || fail "public latest.json still shows versionCode $public_code"
-echo "Published $version_name (versionCode $version_code). Phones get it from Pengaturan → Pembaruan Aplikasi."
+curl -fsS --max-time 20 -H 'Cache-Control: no-cache' -o "$WORK/latest.json" "$UPDATE_API/latest.json"
+public_code="$(json_field versionCode < "$WORK/latest.json")"
+public_sha="$(json_field sha256 < "$WORK/latest.json")"
+public_size="$(json_field sizeBytes < "$WORK/latest.json")"
+apk_url="$(json_field apkUrl < "$WORK/latest.json")"
+[ "$public_code" = "$version_code" ] || fail "public latest.json shows versionCode $public_code"
+[ "${public_sha,,}" = "$sha256" ] || fail "latest.json sha256 $public_sha differs from the built APK"
+[ "$public_size" = "$size" ] || fail "latest.json sizeBytes $public_size differs from the built APK ($size)"
+[ "$apk_url" = "$UPDATE_API/releases/$version_code/app-release.apk" ] || fail "unexpected apkUrl $apk_url"
+curl -fsS --max-time 900 -o "$WORK/downloaded.apk" "$apk_url"
+downloaded_sha="$(sha256sum "$WORK/downloaded.apk" | cut -d' ' -f1)"
+downloaded_size="$(wc -c < "$WORK/downloaded.apk" | tr -d ' ')"
+rm -f "$WORK/downloaded.apk"
+[ "$downloaded_sha" = "$sha256" ] || fail "downloaded APK hash $downloaded_sha differs"
+[ "$downloaded_size" = "$size" ] || fail "downloaded APK is $downloaded_size bytes, expected $size"
+echo "OK: $apk_url ($size bytes, sha256 $sha256)"
+echo "Phones get it from Pengaturan → Pembaruan Aplikasi → Periksa Pembaruan."

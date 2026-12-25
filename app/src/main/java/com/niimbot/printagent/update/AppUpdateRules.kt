@@ -3,9 +3,14 @@ package com.niimbot.printagent.update
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
 object AppUpdateRules {
-    const val UPDATE_ORIGIN = "https://update.lithiaproject.site"
-    const val MANIFEST_URL = "$UPDATE_ORIGIN/latest.json"
-    const val UPDATE_HOST = "update.lithiaproject.site"
+    /** Releases are published through the POS legacy API; its GET endpoints are public (no token). */
+    const val UPDATE_HOST = "api-ijm.lithiaproject.site"
+    const val UPDATE_ORIGIN = "https://$UPDATE_HOST"
+    const val UPDATE_API_PATH = "/api/app-updates"
+    const val MANIFEST_URL = "$UPDATE_ORIGIN$UPDATE_API_PATH/latest.json"
+
+    fun releaseApkPath(versionCode: Long): String =
+        "$UPDATE_API_PATH/releases/$versionCode/app-release.apk"
 
     private val sha256Pattern = Regex("^[0-9a-fA-F]{64}$")
 
@@ -32,6 +37,6 @@ object AppUpdateRules {
             parsed.port == 443 &&
             parsed.query == null &&
             parsed.fragment == null &&
-            parsed.encodedPath == "/releases/$versionCode/app-release.apk"
+            parsed.encodedPath == releaseApkPath(versionCode)
     }
 }

@@ -1,12 +1,18 @@
 # Self-hosted Android updates
 
-The application checks this public, read-only manifest:
+Releases are stored by the POS legacy backend (`https://api-ijm.lithiaproject.site`). The old `update.lithiaproject.site` server is shut down.
 
-`https://update.lithiaproject.site/latest.json`
+| Method | Endpoint | Access |
+|---|---|---|
+| `POST` | `/api/app-updates/releases` | POS admin only (`Authorization: Bearer <token>`, role `admin`) |
+| `GET` | `/api/app-updates/latest.json` | Public. Latest release manifest, `Cache-Control: no-store`. `404` when nothing is published |
+| `GET` | `/api/app-updates/releases/{versionCode}/app-release.apk` | Public. The APK, immutable, supports `Range` |
 
-An HTTP `404` means no update has been published yet and is handled silently during the automatic startup check.
+The app reads `https://api-ijm.lithiaproject.site/api/app-updates/latest.json` on start and from **Pengaturan → Pembaruan Aplikasi → Periksa Pembaruan**. A `404` means no release is published yet; it is not shown as an error. The update requests never send the POS token.
 
 ## Manifest contract
+
+The server fills every field: `versionCode` and `versionName` from the APK, `sha256` and `sizeBytes` from the uploaded file, `apkUrl` from `versionCode`, and `minimumVersionCode`, `required`, `releaseNotes` from the upload form.
 
 ```json
 {
@@ -14,24 +20,23 @@ An HTTP `404` means no update has been published yet and is handled silently dur
   "versionName": "1.1.0",
   "minimumVersionCode": 1,
   "required": false,
-  "apkUrl": "https://update.lithiaproject.site/releases/2/app-release.apk",
-  "sha256": "64 lowercase or uppercase hexadecimal characters",
-  "sizeBytes": 19340640,
-  "releaseNotes": [
-    "Ringkasan perubahan pertama",
-    "Ringkasan perubahan kedua"
-  ]
+  "apkUrl": "https://api-ijm.lithiaproject.site/api/app-updates/releases/2/app-release.apk",
+  "sha256": "64 hexadecimal characters",
+  "sizeBytes": 14439917,
+  "releaseNotes": "Perubahan pertama\nPerubahan kedua"
 }
 ```
+
+`releaseNotes` is one text with one change per line (an array, as older manifests used, is also accepted). Leading `-`, `*` or `•` markers are removed and the app shows each line as a bullet.
 
 The client rejects metadata unless:
 
 - `versionCode`, `minimumVersionCode`, and `sizeBytes` are positive;
 - `minimumVersionCode` is not greater than `versionCode`;
 - `sha256` contains exactly 64 hexadecimal characters;
-- the APK URL is exactly `https://update.lithiaproject.site/releases/{versionCode}/app-release.apk` with no query or fragment.
+- `apkUrl` is exactly `https://api-ijm.lithiaproject.site/api/app-updates/releases/{versionCode}/app-release.apk`, with no query or fragment.
 
-`required: true` removes the in-app postpone action. It does not silently install an APK; Android still controls installation consent.
+The app downloads `apkUrl` and, before offering installation, checks the size, the SHA-256, the package name, that `versionCode` matches and is higher than the installed one, and that the APK is signed by the same certificate as the installed app. `required: true`, or an installed version below `minimumVersionCode`, removes the postpone button. Android's installer still asks the user to confirm; nothing installs silently.
 
 ## Signing key
 
@@ -44,24 +49,14 @@ Release builds are signed with the production key outside the repository:
 
 Certificate SHA-256: `55d6686ec0895715b583a405fbc46860d23604ff0a54e2754cc275893ac16e24`
 
-**Back up both files somewhere offline (for example an encrypted USB drive and a password manager).** Android accepts an update only if it is signed with the same certificate as the installed app. If the key or its password is lost, installed tablets can never update again; every tablet would have to uninstall the app (losing local data) and install a build signed with a new key.
+**Back up both files somewhere offline (for example an encrypted USB drive and a password manager).** Android accepts an update only if it is signed with the same certificate as the installed app, and the server locks the package and certificate of the first release: it refuses every later APK signed with another key, and the lock cannot be changed through the API. If the key or its password is lost, installed tablets can never be updated again.
 
-Never commit the keystore or `signing.properties` (both are in `.gitignore`), and never upload them to the update server.
+Never commit the keystore or `signing.properties` (both are in `.gitignore`), and never send them to the server.
 
 ## Publishing a release
 
-`tools/release/publish-update.sh` runs the whole release order below from Git Bash:
-
-1. Put the server's SSH settings in `~/.lithia-signing/update-server.env`:
-
-   ```bash
-   LITHIA_UPDATE_SSH=user@host
-   LITHIA_UPDATE_ROOT=/var/www/lithia-updates/public
-   # LITHIA_UPDATE_SSH_PORT=22
-   ```
-
-2. Increase `versionCode` (and `versionName`) in `app/build.gradle.kts`.
-3. Run a dry run, then publish:
+1. Increase `versionCode` (and `versionName`) in `app/build.gradle.kts`. It must be higher than the `versionCode` in the current `latest.json`; one `versionCode` can be uploaded only once.
+2. From Git Bash in the repository root, try a dry run, then publish:
 
    ```bash
    tools/release/publish-update.sh --dry-run --notes "Perubahan pertama" --notes "Perubahan kedua"
@@ -70,22 +65,21 @@ Never commit the keystore or `signing.properties` (both are in `.gitignore`), an
 
    Options: `--notes-file FILE` (one note per line), `--required` (no postpone button), `--min-version N`.
 
-The script refuses to run when the server already publishes the same or a higher `versionCode`, when the APK is unsigned, or when `releases/{versionCode}/app-release.apk` already exists on the server. It uploads the APK to a temporary name, checks its hash on the server, renames it, publishes `latest.json` last with an atomic rename, and finally downloads both public files to compare the hash and version. The built APK and manifest are kept in `app/build/update-release/{versionCode}/`.
+3. The script asks for a POS admin username and password (the password is hidden). Alternatively set `POS_ADMIN_USERNAME` and `POS_ADMIN_PASSWORD` in the shell first. The password and token are never written to disk, printed, or put on a command line.
 
-The SSH user needs write access to the DocumentRoot only; it does not need root.
+The script checks `latest.json` first, builds the release APK, verifies its signature, package and `versionCode` with `apksigner` and `aapt2`, refuses APKs above 95 MiB, logs in, uploads, and finally downloads the public `latest.json` and APK to compare version, SHA-256 and size.
 
-## Release order
+| Upload status | Meaning | What to do |
+|---|---|---|
+| `201` | Published; the body is the new `latest.json` | Nothing |
+| `401` / `403` | Missing or wrong token, or the user is not an admin | Use a POS admin account |
+| `409` "versionCode … harus lebih tinggi" | `versionCode` is not higher than the last release | Raise `versionCode`, build again |
+| `409` "Package harus …" | Package differs from the first release | Keep `applicationId` `com.niimbot.printagent` |
+| `409` "Sertifikat tanda tangan berbeda…" | Signed with a different key | Sign with the production key above |
+| `413` | APK larger than 95 MiB | Make the APK smaller |
+| `422` | Not a valid signed APK, or a wrong form field | Check the file and form values |
 
-1. Increase `versionCode` and set `versionName` in `app/build.gradle.kts`.
-2. Build a production APK with the same application ID and signing certificate as the installed production version.
-3. Keep the signing key, passwords, tokens, source, and debug artifacts outside the public DocumentRoot and Git.
-4. Upload the APK first to `/var/www/lithia-updates/public/releases/{versionCode}/app-release.apk`. Never overwrite an existing version URL.
-5. Calculate SHA-256 and the exact byte length from the uploaded APK.
-6. Create and validate `latest.json` outside the DocumentRoot.
-7. Publish `latest.json` last using a temporary file and atomic rename.
-8. From another device, verify the public APK size/hash and perform a real upgrade test.
-
-Use `Cache-Control: no-store` for `latest.json`. Use `Cache-Control: public, max-age=31536000, immutable` for versioned APKs.
+Finally test on a device that has the previous version installed: it must find the update, download it, and install it as an upgrade, not as a new installation.
 
 ## Signing transition
 
@@ -93,7 +87,7 @@ Builds before versionCode 2 were debug-signed. A debug-signed installation canno
 
 1. Note the POS login and settings, because local data (login, print history, activity log, printer pairing, label settings) is removed.
 2. Uninstall the old app.
-3. Install the production APK, for example by opening `https://update.lithiaproject.site/releases/2/app-release.apk` in the tablet browser.
+3. Install the production APK, for example by opening `https://api-ijm.lithiaproject.site/api/app-updates/releases/2/app-release.apk` in the tablet browser.
 4. Log in to POS again and pair the printer again.
 
 Every later version installs over the top through **Pengaturan → Pembaruan Aplikasi** without losing data.

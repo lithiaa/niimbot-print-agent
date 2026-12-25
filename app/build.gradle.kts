@@ -27,7 +27,7 @@ android {
         applicationId = "com.niimbot.printagent"
         minSdk = 24
         targetSdk = 34
-        // Every release published to update.lithiaproject.site needs a higher versionCode.
+        // Every release published to the update API (api-ijm …/api/app-updates) needs a higher versionCode.
         versionCode = 2
         versionName = "1.1.0"
         multiDexEnabled = true
