@@ -139,7 +139,7 @@ object ProductPhotoFiles {
     }
 
     /** Camera JPEGs are often stored sideways with an EXIF rotation; formats without EXIF are upright. */
-    private fun exifOrientation(bytes: ByteArray): Int = runCatching {
+    internal fun exifOrientation(bytes: ByteArray): Int = runCatching {
         ExifInterface(ByteArrayInputStream(bytes)).getAttributeInt(
             ExifInterface.TAG_ORIENTATION,
             ExifInterface.ORIENTATION_NORMAL

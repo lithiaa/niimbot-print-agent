@@ -58,6 +58,23 @@
         app:iconTint="@color/white" />
 
     <com.google.android.material.button.MaterialButton
+        android:id="@+id/btn_product_photo_fullscreen_edit"
+        style="@style/Widget.LithiaLabelPrinter.Button.Text"
+        android:layout_width="wrap_content"
+        android:layout_height="48dp"
+        android:layout_gravity="top|center_horizontal"
+        android:layout_margin="16dp"
+        android:paddingStart="16dp"
+        android:paddingEnd="16dp"
+        android:text="@string/photo_edit"
+        android:textColor="@color/white"
+        android:visibility="gone"
+        app:backgroundTint="#66000000"
+        app:icon="@drawable/ic_edit"
+        app:iconGravity="textStart"
+        app:iconTint="@color/white" />
+
+    <com.google.android.material.button.MaterialButton
         android:id="@+id/btn_product_photo_fullscreen_primary"
         style="@style/Widget.LithiaLabelPrinter.Button.Text"
         android:layout_width="wrap_content"

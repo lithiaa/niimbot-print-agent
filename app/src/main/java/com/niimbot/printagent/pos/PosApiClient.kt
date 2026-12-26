@@ -541,7 +541,9 @@ class PosApiClient(
         productId: Long,
         deletePhotoIds: List<Long> = emptyList(),
         deleteLegacyPhoto: Boolean = false,
-        uploads: List<PosPhotoUpload> = emptyList()
+        uploads: List<PosPhotoUpload> = emptyList(),
+        /** Photos replaced by one of [uploads]: removed last, so a failed upload never loses them. */
+        deleteAfterUploadIds: List<Long> = emptyList()
     ): PosApiResult<PosProduct> {
         val preparedUploads = mutableListOf<Pair<PosPhotoUpload, String>>()
         uploads.forEach { photo ->
@@ -554,16 +556,7 @@ class PosApiClient(
         }
 
         deletePhotoIds.distinct().forEach { photoId ->
-            val mutation = executePhotoMutation(
-                baseUrl,
-                accessToken,
-                Request.Builder()
-                    .url(productPhotoByIdUrl(baseUrl, productId, photoId))
-                    .header("Authorization", "Bearer $accessToken")
-                    .header("Accept", "application/json")
-                    .delete()
-                    .build()
-            )
+            val mutation = deletePhotoById(baseUrl, accessToken, productId, photoId)
             when (mutation) {
                 is PosApiResult.Success -> Unit
                 PosApiResult.NotFound -> return PosApiResult.NotFound
@@ -592,24 +585,7 @@ class PosApiClient(
         }
 
         preparedUploads.forEach { (photo, mediaType) ->
-            val multipart = MultipartBody.Builder()
-                .setType(MultipartBody.FORM)
-                .addFormDataPart(
-                    "file",
-                    PosPhotoRules.normalizedFileName(photo.fileName, mediaType),
-                    photo.bytes.toRequestBody(mediaType.toMediaType())
-                )
-                .build()
-            val mutation = executePhotoMutation(
-                baseUrl,
-                accessToken,
-                Request.Builder()
-                    .url(productPhotosUrl(baseUrl, productId))
-                    .header("Authorization", "Bearer $accessToken")
-                    .header("Accept", "application/json")
-                    .post(multipart)
-                    .build()
-            )
+            val mutation = postProductPhoto(baseUrl, accessToken, productId, photo, mediaType)
             when (mutation) {
                 is PosApiResult.Success -> Unit
                 PosApiResult.NotFound -> return PosApiResult.NotFound
@@ -618,8 +594,109 @@ class PosApiClient(
             }
         }
 
+        deleteAfterUploadIds.distinct().forEach { photoId ->
+            when (val mutation = deletePhotoById(baseUrl, accessToken, productId, photoId)) {
+                // Already gone: the goal of the delete is met.
+                is PosApiResult.Success, PosApiResult.NotFound -> Unit
+                PosApiResult.SessionExpired -> return PosApiResult.SessionExpired
+                is PosApiResult.Failure -> return mutation
+            }
+        }
+
         return getProductById(baseUrl, accessToken, productId)
     }
+
+    /**
+     * Replaces photo [photoId] with [photo]. The POS has no replace endpoint, so the new photo is
+     * uploaded first, takes over the primary role if the old one had it, and only then is the old
+     * photo deleted: whatever fails, the product keeps at least one good copy.
+     */
+    suspend fun replaceProductPhoto(
+        baseUrl: String,
+        accessToken: String,
+        productId: Long,
+        photoId: Long,
+        photo: PosPhotoUpload
+    ): PosApiResult<PosPhotoReplacement> {
+        if (!PosPhotoRules.isWithinSizeLimit(photo.bytes)) {
+            return PosApiResult.Failure(AppLanguage.text("Ukuran setiap foto harus lebih dari 0 dan maksimal 10 MiB.", "Each photo must be larger than 0 and at most 10 MiB."))
+        }
+        val mediaType = PosPhotoRules.detectMediaType(photo.bytes)
+            ?: return PosApiResult.Failure(AppLanguage.text("Format setiap foto harus berupa JPEG, PNG, atau WebP yang valid.", "Each photo must be a valid JPEG, PNG, or WebP."))
+        val before = when (val current = getProductById(baseUrl, accessToken, productId)) {
+            is PosApiResult.Success -> current.value
+            PosApiResult.NotFound -> return PosApiResult.NotFound
+            PosApiResult.SessionExpired -> return PosApiResult.SessionExpired
+            is PosApiResult.Failure -> return current
+        }
+        val old = before.photos.firstOrNull { it.id == photoId }
+            ?: return PosApiResult.Failure(AppLanguage.text("Foto ini sudah dihapus di Sistem. Muat ulang barang.", "This photo was already deleted in the System. Reload the product."))
+        when (val upload = postProductPhoto(baseUrl, accessToken, productId, photo, mediaType)) {
+            is PosApiResult.Success -> Unit
+            PosApiResult.NotFound -> return PosApiResult.NotFound
+            PosApiResult.SessionExpired -> return PosApiResult.SessionExpired
+            is PosApiResult.Failure -> return upload
+        }
+
+        // From here on the edited photo is stored; later problems are reported, not retried.
+        if (old.isPrimary) {
+            val after = getProductById(baseUrl, accessToken, productId)
+            val newId = (after as? PosApiResult.Success)?.value?.photos
+                ?.let { PosPhotoRules.uploadedPhotoIds(before.photos.mapNotNull { photo -> photo.id }.toSet(), it) }
+                ?.singleOrNull()
+            val primarySet = newId != null &&
+                setPrimaryProductPhoto(baseUrl, accessToken, productId, newId) is PosApiResult.Success
+            if (!primarySet) return PosApiResult.Success(PosPhotoReplacement(oldPhotoRemoved = false))
+        }
+        val removed = when (deletePhotoById(baseUrl, accessToken, productId, photoId)) {
+            is PosApiResult.Success, PosApiResult.NotFound -> true
+            else -> false
+        }
+        return PosApiResult.Success(PosPhotoReplacement(oldPhotoRemoved = removed))
+    }
+
+    private suspend fun postProductPhoto(
+        baseUrl: String,
+        accessToken: String,
+        productId: Long,
+        photo: PosPhotoUpload,
+        mediaType: String
+    ): PosApiResult<Unit> {
+        val multipart = MultipartBody.Builder()
+            .setType(MultipartBody.FORM)
+            .addFormDataPart(
+                "file",
+                PosPhotoRules.normalizedFileName(photo.fileName, mediaType),
+                photo.bytes.toRequestBody(mediaType.toMediaType())
+            )
+            .build()
+        return executePhotoMutation(
+            baseUrl,
+            accessToken,
+            Request.Builder()
+                .url(productPhotosUrl(baseUrl, productId))
+                .header("Authorization", "Bearer $accessToken")
+                .header("Accept", "application/json")
+                .post(multipart)
+                .build()
+        )
+    }
+
+    private suspend fun deletePhotoById(
+        baseUrl: String,
+        accessToken: String,
+        productId: Long,
+        photoId: Long
+    ): PosApiResult<Unit> = executePhotoMutation(
+        baseUrl,
+        accessToken,
+        Request.Builder()
+            .url(productPhotoByIdUrl(baseUrl, productId, photoId))
+            .header("Authorization", "Bearer $accessToken")
+            .header("Accept", "application/json")
+            .delete()
+            .build()
+    )
 
     /**
      * Deletes [deleteVideoIds], uploads [uploads] in order, then reloads the product.

@@ -94,7 +94,7 @@ class ProductDetailFragment : Fragment() {
             viewLifecycleOwner
         ) { _, _ -> loadProduct() }
         parentFragmentManager.setFragmentResultListener(
-            ProductPhotoFullscreenDialogFragment.PRIMARY_RESULT_KEY,
+            ProductPhotoFullscreenDialogFragment.PHOTOS_CHANGED_RESULT_KEY,
             viewLifecycleOwner
         ) { _, _ -> refreshProductQuietly() }
         view.findViewById<View>(R.id.btn_product_detail_back).setOnClickListener {

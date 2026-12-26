@@ -36,9 +36,13 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_gravity="bottom|start"
-            android:layout_margin="8dp"
+            android:layout_marginStart="6dp"
+            android:layout_marginEnd="44dp"
+            android:layout_marginBottom="8dp"
             android:background="@drawable/list_metadata_chip"
-            android:paddingHorizontal="8dp"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:paddingHorizontal="6dp"
             android:paddingVertical="4dp"
             android:textColor="@color/list_accent_dark"
             android:textSize="10sp"
@@ -55,6 +59,20 @@
             android:padding="7dp"
             android:scaleType="fitCenter"
             android:src="@drawable/ic_star_outline"
+            android:visibility="gone"
+            app:tint="@color/primary" />
+
+        <ImageButton
+            android:id="@+id/btn_editable_product_photo_edit"
+            android:layout_width="34dp"
+            android:layout_height="34dp"
+            android:layout_gravity="bottom|end"
+            android:layout_margin="6dp"
+            android:background="@drawable/bg_photo_action"
+            android:contentDescription="@string/photo_edit"
+            android:padding="7dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ic_edit"
             android:visibility="gone"
             app:tint="@color/primary" />
 

@@ -28,13 +28,16 @@ import com.niimbot.printagent.pos.PosProductCreateInput
 import com.niimbot.printagent.pos.PosProductEditInput
 import com.niimbot.printagent.pos.PosProductMeta
 import com.niimbot.printagent.pos.PosPhotoRules
+import com.niimbot.printagent.pos.PosPhotoUpload
 import com.niimbot.printagent.pos.PosProductRules
 import com.niimbot.printagent.pos.PosSupplier
 import com.niimbot.printagent.pos.PosVideoRules
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @AndroidEntryPoint
 class ProductEditFragment : Fragment() {
@@ -164,6 +167,14 @@ class ProductEditFragment : Fragment() {
                 videoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.VideoOnly))
             }
         }
+        childFragmentManager.setFragmentResultListener(
+            ProductPhotoEditDialogFragment.EDITED_RESULT_KEY,
+            viewLifecycleOwner
+        ) { _, result ->
+            val key = result.getString(ProductPhotoEditDialogFragment.RESULT_FORM_KEY)
+            val path = result.getString(ProductPhotoEditDialogFragment.RESULT_FILE)
+            if (key != null && path != null) applyEditedPhoto(key, path)
+        }
         loadForm()
     }
 
@@ -207,7 +218,8 @@ class ProductEditFragment : Fragment() {
                 )
             },
             onRemove = ::removePhoto,
-            onSetPrimary = ::setPrimaryPhoto
+            onSetPrimary = ::setPrimaryPhoto,
+            onEdit = ::openPhotoEditor
         )
         photoList.adapter = photoAdapter
 
@@ -443,7 +455,8 @@ class ProductEditFragment : Fragment() {
                 productId = existingProductId,
                 deletePhotoIds = deletedPhotoIds.toList(),
                 deleteLegacyPhoto = deleteLegacyPhoto,
-                uploads = uploads
+                uploads = uploads,
+                deleteAfterUploadIds = pendingPhotos.mapNotNull { it.replacesPhotoId }
             )
         } else {
             PosApiResult.Success(updatedProduct)
@@ -644,13 +657,70 @@ class ProductEditFragment : Fragment() {
                 existingPhotos.removeAll { it.stableKey == selected.stableKey }
                 selected.photo.id?.let(deletedPhotoIds::add) ?: run { deleteLegacyPhoto = true }
             }
-            is EditableProductPhoto.Pending -> pendingPhotos.removeAll { it.localId == selected.localId }
+            is EditableProductPhoto.Pending -> {
+                pendingPhotos.removeAll { it.localId == selected.localId }
+                // Removing an edited photo removes the stored original it was made from as well.
+                selected.replacesPhotoId?.let(deletedPhotoIds::add)
+            }
         }
         if (selected.stableKey == primaryPhotoKey) {
             // Removing the primary photo hands the role to the first photo that remains.
             primaryPhotoKey = (existingPhotos + pendingPhotos).firstOrNull { it.canBePrimary }?.stableKey
         }
         renderPhotos()
+    }
+
+    private fun openPhotoEditor(selected: EditableProductPhoto) {
+        if (childFragmentManager.findFragmentByTag(ProductPhotoEditDialogFragment.TAG) != null) return
+        val appContext = requireContext().applicationContext
+        viewLifecycleOwner.lifecycleScope.launch {
+            val editor = when (selected) {
+                is EditableProductPhoto.Existing -> ProductPhotoEditDialogFragment.forForm(
+                    formKey = selected.stableKey,
+                    reference = selected.photo.downloadReference ?: return@launch
+                )
+                is EditableProductPhoto.Pending -> {
+                    val file = withContext(Dispatchers.IO) {
+                        runCatching { ProductPhotoEditing.writeTemp(appContext, selected.upload.bytes) }.getOrNull()
+                    }
+                    if (file == null) {
+                        Toast.makeText(appContext, R.string.photo_edit_export_failed, Toast.LENGTH_LONG).show()
+                        return@launch
+                    }
+                    ProductPhotoEditDialogFragment.forForm(formKey = selected.stableKey, file = file.path)
+                }
+            }
+            if (!childFragmentManager.isStateSaved) editor.show(childFragmentManager, ProductPhotoEditDialogFragment.TAG)
+        }
+    }
+
+    /** Puts the edited file at [path] in the place of the photo [key]; it is uploaded on save. */
+    private fun applyEditedPhoto(key: String, path: String) {
+        val appContext = requireContext().applicationContext
+        viewLifecycleOwner.lifecycleScope.launch {
+            val bytes = withContext(Dispatchers.IO) {
+                ProductPhotoEditing.readTemp(appContext, path).also { ProductPhotoEditing.deleteTemp(appContext, path) }
+            }
+            val preview = bytes?.let {
+                withContext(Dispatchers.Default) { ProductPhotoFiles.decodePreview(it, PosPhotoRules.PREVIEW_SIDE_PX) }
+            }
+            if (bytes == null || preview == null) {
+                Toast.makeText(appContext, R.string.photo_edit_export_failed, Toast.LENGTH_LONG).show()
+                return@launch
+            }
+            val upload = PosPhotoUpload(bytes, "image/jpeg", "foto-barang-edit.jpg")
+            val pendingIndex = pendingPhotos.indexOfFirst { it.stableKey == key }
+            val existing = existingPhotos.firstOrNull { it.stableKey == key }
+            if (pendingIndex >= 0) {
+                pendingPhotos[pendingIndex] = pendingPhotos[pendingIndex].copy(upload = upload, preview = preview)
+            } else if (existing != null) {
+                val edited = EditableProductPhoto.Pending(++nextLocalPhotoId, upload, preview, existing.photo.id)
+                existingPhotos.remove(existing)
+                pendingPhotos += edited
+                if (primaryPhotoKey == key) primaryPhotoKey = edited.stableKey
+            }
+            renderPhotos()
+        }
     }
 
     private fun setPrimaryPhoto(selected: EditableProductPhoto) {

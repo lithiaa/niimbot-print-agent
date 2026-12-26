@@ -126,6 +126,9 @@ data class PosPhotoUpload(
     val fileName: String
 )
 
+/** Outcome of replacing a photo once the new one is stored; the old copy may still be there. */
+data class PosPhotoReplacement(val oldPhotoRemoved: Boolean)
+
 @Serializable
 internal data class PosProductEnvelope(val data: PosProduct)
 

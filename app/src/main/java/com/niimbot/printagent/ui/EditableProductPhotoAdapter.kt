@@ -31,7 +31,9 @@ sealed interface EditableProductPhoto {
     data class Pending(
         val localId: Long,
         val upload: PosPhotoUpload,
-        val preview: Bitmap
+        val preview: Bitmap,
+        /** Id of the stored photo this edited version takes the place of, or null for a new photo. */
+        val replacesPhotoId: Long? = null
     ) : EditableProductPhoto {
         override val stableKey: String = "pending:$localId"
     }
@@ -42,7 +44,9 @@ class EditableProductPhotoAdapter(
     private val loadPhoto: suspend (String) -> Bitmap?,
     private val onRemove: (EditableProductPhoto) -> Unit,
     /** When set, each photo gets a star button that makes it the primary photo. */
-    private val onSetPrimary: ((EditableProductPhoto) -> Unit)? = null
+    private val onSetPrimary: ((EditableProductPhoto) -> Unit)? = null,
+    /** When set, each photo gets a pencil button that opens the photo editor. */
+    private val onEdit: ((EditableProductPhoto) -> Unit)? = null
 ) : RecyclerView.Adapter<EditableProductPhotoAdapter.PhotoViewHolder>() {
     private var photos: List<EditableProductPhoto> = emptyList()
     private var primaryKey: String? = null
@@ -95,6 +99,7 @@ class EditableProductPhotoAdapter(
         private val badge: TextView = view.findViewById(R.id.tv_editable_product_photo_badge)
         private val remove: View = view.findViewById(R.id.btn_editable_product_photo_remove)
         private val primaryButton: ImageButton = view.findViewById(R.id.btn_editable_product_photo_primary)
+        private val editButton: View = view.findViewById(R.id.btn_editable_product_photo_edit)
         private var loadJob: Job? = null
         private var boundKey: String? = null
 
@@ -112,9 +117,17 @@ class EditableProductPhotoAdapter(
             }
             val primary = isPrimary(item)
             bindPrimaryButton(item, primary)
+            bindEditButton(item)
             when (item) {
                 is EditableProductPhoto.Pending -> {
-                    badge.setText(if (primary) R.string.product_photo_primary_pending else R.string.product_photo_pending)
+                    // Where photos have a star button, the filled star already marks the primary one.
+                    badge.setText(
+                        when {
+                            item.replacesPhotoId != null -> R.string.product_photo_edited
+                            primary && onSetPrimary == null -> R.string.product_photo_primary_pending
+                            else -> R.string.product_photo_pending
+                        }
+                    )
                     badge.visibility = View.VISIBLE
                     showPhoto(item.preview)
                 }
@@ -146,12 +159,24 @@ class EditableProductPhotoAdapter(
             }
         }
 
+        /** The old single-photo field has no id, so an edited version could not replace it safely. */
+        private fun bindEditButton(item: EditableProductPhoto) {
+            val onEdit = onEdit
+            val editable = onEdit != null && (item !is EditableProductPhoto.Existing || item.photo.id != null)
+            editButton.visibility = if (editable) View.VISIBLE else View.GONE
+            editButton.setOnClickListener {
+                val currentPosition = adapterPosition
+                if (currentPosition != RecyclerView.NO_POSITION) onEdit?.invoke(photos[currentPosition])
+            }
+        }
+
         fun recycle() {
             loadJob?.cancel()
             loadJob = null
             boundKey = null
             remove.setOnClickListener(null)
             primaryButton.setOnClickListener(null)
+            editButton.setOnClickListener(null)
             showPlaceholder()
         }
 

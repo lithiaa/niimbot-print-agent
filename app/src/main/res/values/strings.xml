@@ -649,4 +649,42 @@ Catatan kendala:
     <string name="stock_status_safe">Aman</string>
     <string name="stock_status_low">Menipis</string>
     <string name="stock_status_out">Habis</string>
+
+    <!-- Photo editor -->
+    <string name="photo_edit">Edit foto</string>
+    <string name="photo_edit_title">Edit foto</string>
+    <string name="photo_edit_close">Tutup editor foto</string>
+    <string name="photo_edit_reset">Atur ulang</string>
+    <string name="photo_edit_hint">Geser foto, cubit untuk zoom</string>
+    <string name="photo_edit_view_description">Foto yang sedang diedit. Bagian di dalam kotak akan disimpan.</string>
+    <string name="photo_edit_rotate_left">Kiri</string>
+    <string name="photo_edit_rotate_left_description">Putar foto 90° ke kiri</string>
+    <string name="photo_edit_rotate_right">Kanan</string>
+    <string name="photo_edit_rotate_right_description">Putar foto 90° ke kanan</string>
+    <string name="photo_edit_mirror">Cermin</string>
+    <string name="photo_edit_mirror_description">Balik foto kiri dan kanan</string>
+    <string name="photo_edit_straighten">Luruskan</string>
+    <string name="photo_edit_brightness">Terang</string>
+    <string name="photo_edit_contrast">Kontras</string>
+    <string name="photo_edit_saturation">Warna</string>
+    <string name="photo_edit_degrees">%1$d°</string>
+    <string name="photo_edit_save">Simpan hasil edit</string>
+    <string name="photo_edit_loading">Memuat foto…</string>
+    <string name="photo_edit_processing">Memproses foto…</string>
+    <string name="photo_edit_uploading">Mengunggah foto…</string>
+    <string name="photo_edit_load_failed">Foto tidak dapat dibuka untuk diedit. Periksa jaringan, lalu coba lagi.</string>
+    <string name="photo_edit_export_failed">Hasil edit tidak dapat dibuat. Coba lagi.</string>
+    <string name="photo_edit_save_title">Simpan hasil edit</string>
+    <string name="photo_edit_save_message">Ganti foto lama dengan hasil edit, atau simpan sebagai foto tambahan? Foto lama yang diganti akan dihapus dari Sistem.</string>
+    <string name="photo_edit_replace">Ganti foto lama</string>
+    <string name="photo_edit_save_as_new">Simpan sebagai foto baru</string>
+    <string name="photo_edit_replaced">Foto berhasil diganti.</string>
+    <string name="photo_edit_added">Hasil edit ditambahkan sebagai foto baru.</string>
+    <string name="photo_edit_old_kept">Hasil edit sudah tersimpan, tetapi foto lama belum terhapus. Periksa foto barang ini.</string>
+    <string name="photo_edit_save_failed">Hasil edit gagal disimpan: %1$s</string>
+    <string name="photo_edit_discard_title">Buang perubahan?</string>
+    <string name="photo_edit_discard_message">Hasil edit foto ini belum disimpan.</string>
+    <string name="photo_edit_discard">Buang</string>
+    <string name="photo_edit_keep_editing">Lanjut edit</string>
+    <string name="product_photo_edited">Diedit</string>
 </resources>

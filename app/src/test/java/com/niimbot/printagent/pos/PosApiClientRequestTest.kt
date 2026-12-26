@@ -632,6 +632,78 @@ class PosApiClientRequestTest {
     }
 
     @Test
+    fun `edited photo replaces the stored one only after its upload`() = runBlocking {
+        val recorder = RecordingResponder(responseJson)
+        val api = PosApiClient(recorder.client, Json { ignoreUnknownKeys = true })
+
+        api.updateProductPhotos(
+            "https://pos.example/base/", "secret", 42,
+            uploads = listOf(PosPhotoUpload(jpegBytes, "image/jpeg", "edit.jpg")),
+            deleteAfterUploadIds = listOf(9)
+        )
+
+        assertEquals(
+            listOf("POST /base/api/barang/42/photos", "DELETE /base/api/barang/42/photos/9", "GET /base/api/barang/42"),
+            recorder.requests.map { "${it.method} ${it.url.encodedPath}" }
+        )
+    }
+
+    @Test
+    fun `replacing the primary photo uploads, moves the primary role, then deletes the old photo`() = runBlocking {
+        val pos = FakePhotoPos(primaryId = 9)
+
+        val result = pos.api.replaceProductPhoto("https://pos.example", "secret", 42, 9, edited)
+
+        assertEquals(PosApiResult.Success(PosPhotoReplacement(oldPhotoRemoved = true)), result)
+        assertEquals(listOf("POST photos", "PUT photos/50/primary", "DELETE photos/9"), pos.mutations)
+        assertEquals(listOf(10L, 50L), pos.photos)
+        assertEquals(50L, pos.primaryId)
+    }
+
+    @Test
+    fun `replacing another photo leaves the primary photo alone`() = runBlocking {
+        val pos = FakePhotoPos(primaryId = 9)
+
+        pos.api.replaceProductPhoto("https://pos.example", "secret", 42, 10, edited)
+
+        assertEquals(listOf("POST photos", "DELETE photos/10"), pos.mutations)
+        assertEquals(9L, pos.primaryId)
+    }
+
+    @Test
+    fun `a failed upload keeps the original photo`() = runBlocking {
+        val pos = FakePhotoPos(primaryId = 9, failOn = "POST")
+
+        val result = pos.api.replaceProductPhoto("https://pos.example", "secret", 42, 9, edited)
+
+        assertTrue(result is PosApiResult.Failure)
+        assertEquals(listOf("POST photos"), pos.mutations)
+        assertEquals(listOf(9L, 10L), pos.photos)
+    }
+
+    @Test
+    fun `old photo stays when the primary role or the delete fails`() = runBlocking {
+        for (step in listOf("PUT", "DELETE")) {
+            val pos = FakePhotoPos(primaryId = 9, failOn = step)
+
+            val result = pos.api.replaceProductPhoto("https://pos.example", "secret", 42, 9, edited)
+
+            assertEquals(PosApiResult.Success(PosPhotoReplacement(oldPhotoRemoved = false)), result)
+            assertEquals(listOf(9L, 10L, 50L), pos.photos)
+        }
+    }
+
+    @Test
+    fun `a photo already deleted elsewhere is not uploaded again`() = runBlocking {
+        val pos = FakePhotoPos(primaryId = 9)
+
+        val result = pos.api.replaceProductPhoto("https://pos.example", "secret", 42, 77, edited)
+
+        assertTrue(result is PosApiResult.Failure)
+        assertTrue(pos.mutations.isEmpty())
+    }
+
+    @Test
     fun `set primary photo puts to the photo primary endpoint then reloads detail`() = runBlocking {
         val recorder = RecordingResponder(responseJson)
         val api = PosApiClient(recorder.client, Json { ignoreUnknownKeys = true })
@@ -933,6 +1005,36 @@ class PosApiClientRequestTest {
 
         assertEquals(10_889, (result as PosApiResult.Success).value.single().itemCount)
         assertEquals("/api/price-lists/sources", recorder.request.url.encodedPath)
+    }
+
+    private val jpegBytes = byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte(), 0x00)
+    private val edited = PosPhotoUpload(jpegBytes, "image/jpeg", "edit.jpg")
+
+    /** A POS holding photos 9 and 10 of product 42; an upload gets id 50. [failOn] answers 500. */
+    private class FakePhotoPos(var primaryId: Long, private val failOn: String? = null) {
+        val photos = mutableListOf(9L, 10L)
+        val mutations = mutableListOf<String>()
+        val api = PosApiClient(
+            OkHttpClient.Builder().addInterceptor { chain ->
+                val request = chain.request()
+                val path = request.url.encodedPath.removePrefix("/api/barang/42").trim('/')
+                if (request.method != "GET") mutations += "${request.method} $path"
+                val failed = request.method == failOn
+                if (!failed) when (request.method) {
+                    "POST" -> photos += 50L
+                    "PUT" -> primaryId = path.split('/')[1].toLong()
+                    "DELETE" -> photos -= path.substringAfterLast('/').toLong()
+                }
+                val list = photos.joinToString(",") {
+                    """{"id":$it,"foto_url":"/f/$it.jpg","is_primary":${it == primaryId}}"""
+                }
+                Response.Builder().request(request).protocol(Protocol.HTTP_1_1)
+                    .code(if (failed) 500 else 200).message("x")
+                    .body("""{"id":42,"sku":"S","nama":"B","harga_beli":1,"harga_jual":2,"stok":3,"photos":[$list]}""".toResponseBody())
+                    .build()
+            }.build(),
+            Json { ignoreUnknownKeys = true }
+        )
     }
 
     private class RecordingResponder(responseJson: String, private val statusCode: Int? = null) {

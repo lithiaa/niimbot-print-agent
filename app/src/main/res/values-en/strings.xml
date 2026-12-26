@@ -642,4 +642,42 @@ Issues:
     <string name="stock_status_safe">OK</string>
     <string name="stock_status_low">Low</string>
     <string name="stock_status_out">Out of stock</string>
+
+    <!-- Photo editor -->
+    <string name="photo_edit">Edit photo</string>
+    <string name="photo_edit_title">Edit photo</string>
+    <string name="photo_edit_close">Close photo editor</string>
+    <string name="photo_edit_reset">Reset</string>
+    <string name="photo_edit_hint">Drag to move, pinch to zoom</string>
+    <string name="photo_edit_view_description">Photo being edited. The part inside the square is saved.</string>
+    <string name="photo_edit_rotate_left">Left</string>
+    <string name="photo_edit_rotate_left_description">Rotate photo 90° left</string>
+    <string name="photo_edit_rotate_right">Right</string>
+    <string name="photo_edit_rotate_right_description">Rotate photo 90° right</string>
+    <string name="photo_edit_mirror">Mirror</string>
+    <string name="photo_edit_mirror_description">Flip photo left to right</string>
+    <string name="photo_edit_straighten">Straighten</string>
+    <string name="photo_edit_brightness">Brightness</string>
+    <string name="photo_edit_contrast">Contrast</string>
+    <string name="photo_edit_saturation">Color</string>
+    <string name="photo_edit_degrees">%1$d°</string>
+    <string name="photo_edit_save">Save edits</string>
+    <string name="photo_edit_loading">Loading photo…</string>
+    <string name="photo_edit_processing">Processing photo…</string>
+    <string name="photo_edit_uploading">Uploading photo…</string>
+    <string name="photo_edit_load_failed">The photo could not be opened for editing. Check the network and try again.</string>
+    <string name="photo_edit_export_failed">The edited photo could not be created. Try again.</string>
+    <string name="photo_edit_save_title">Save edits</string>
+    <string name="photo_edit_save_message">Replace the old photo with the edited one, or save it as an extra photo? A replaced photo is deleted from the System.</string>
+    <string name="photo_edit_replace">Replace old photo</string>
+    <string name="photo_edit_save_as_new">Save as new photo</string>
+    <string name="photo_edit_replaced">Photo replaced.</string>
+    <string name="photo_edit_added">Edited photo added as a new photo.</string>
+    <string name="photo_edit_old_kept">The edited photo was saved, but the old photo was not removed. Check this product\'s photos.</string>
+    <string name="photo_edit_save_failed">Edits could not be saved: %1$s</string>
+    <string name="photo_edit_discard_title">Discard changes?</string>
+    <string name="photo_edit_discard_message">The edits to this photo are not saved yet.</string>
+    <string name="photo_edit_discard">Discard</string>
+    <string name="photo_edit_keep_editing">Keep editing</string>
+    <string name="product_photo_edited">Edited</string>
 </resources>

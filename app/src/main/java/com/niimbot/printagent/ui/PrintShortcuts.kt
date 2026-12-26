@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.DialogInterface
 import android.content.Intent
 import android.content.res.ColorStateList
+import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
@@ -16,6 +17,7 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
+import androidx.core.util.Consumer
 import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
@@ -137,7 +139,22 @@ class PrintShortcuts(
         var pdf = initial
         val context = fragment.requireContext()
         val inflater = fragment.layoutInflater
-        val confirmationView = inflater.inflate(R.layout.dialog_print_confirmation, null) as ViewGroup
+        val confirmationView = inflater.inflate(R.layout.dialog_print_confirmation, null)
+        val contentView = confirmationView.findViewById<ViewGroup>(R.id.layout_confirm_print_content)
+        // A shorter preview on small screens keeps the number of copies visible without scrolling.
+        val previewFrame = confirmationView.findViewById<View>(R.id.frame_confirm_print_preview)
+        val fullPreviewHeight = previewFrame.layoutParams.height
+        fun fitPreview() {
+            val screenHeight = fragment.resources.displayMetrics.heightPixels
+            previewFrame.layoutParams = previewFrame.layoutParams.apply {
+                height = minOf(fullPreviewHeight, (screenHeight * PDF_PREVIEW_SCREEN_SHARE).toInt())
+            }
+        }
+        fitPreview()
+        // The dialog stays open when the device is rotated, so the preview must be fitted again.
+        val activity = fragment.requireActivity()
+        val onRotated = Consumer<Configuration> { fitPreview() }
+        activity.addOnConfigurationChangedListener(onRotated)
         val previewImage = confirmationView.findViewById<ImageView>(R.id.iv_confirm_print_preview).apply {
             setImageBitmap(pdf.firstPage)
             contentDescription = context.getString(R.string.pdf_receipt_preview_description)
@@ -182,12 +199,13 @@ class PrintShortcuts(
             }
         }
 
-        val paperView = inflater.inflate(R.layout.view_pdf_paper_size, confirmationView, false)
-        confirmationView.addView(paperView)
+        val copiesView = inflater.inflate(R.layout.view_pdf_print_copies, contentView, false)
+        // Right below the preview, above the file details, so it is the first thing to adjust.
+        contentView.addView(copiesView, contentView.indexOfChild(details))
+        val paperView = inflater.inflate(R.layout.view_pdf_paper_size, contentView, false)
+        contentView.addView(paperView)
         bindPaperChips(paperView.findViewById(R.id.chips_pdf_paper_size), pdf.paper, ::usePaper)
 
-        val copiesView = inflater.inflate(R.layout.view_pdf_print_copies, confirmationView, false)
-        confirmationView.addView(copiesView)
         val copiesInput = copiesView.findViewById<EditText>(R.id.et_pdf_copies)
         val copiesMinus = copiesView.findViewById<View>(R.id.btn_pdf_copies_minus)
         val copiesPlus = copiesView.findViewById<View>(R.id.btn_pdf_copies_plus)
@@ -241,6 +259,7 @@ class PrintShortcuts(
         }
         dialog.setOnDismissListener {
             dismissed = true
+            activity.removeOnConfigurationChangedListener(onRotated)
             renderJob?.cancel()
             pdf.firstPage.recycle()
         }
@@ -383,5 +402,6 @@ class PrintShortcuts(
     private companion object {
         const val PREFS_NAME = "print_shortcuts"
         const val KEY_PAPER = "pdf_paper_size"
+        const val PDF_PREVIEW_SCREEN_SHARE = 0.25f
     }
 }

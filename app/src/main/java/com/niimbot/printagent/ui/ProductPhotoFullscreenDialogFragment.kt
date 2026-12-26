@@ -57,6 +57,7 @@ class ProductPhotoFullscreenDialogFragment : DialogFragment() {
         val error = view.findViewById<TextView>(R.id.tv_product_photo_fullscreen_error)
         val download = view.findViewById<MaterialButton>(R.id.btn_product_photo_fullscreen_download)
         setupPrimaryButton(view.findViewById(R.id.btn_product_photo_fullscreen_primary))
+        setupEditButton(view.findViewById(R.id.btn_product_photo_fullscreen_edit))
         photoPosition = requireArguments().getInt(ARG_POSITION, 1)
         image.contentDescription = getString(R.string.product_photo_fullscreen_description, photoPosition)
         view.findViewById<View>(R.id.btn_product_photo_fullscreen_close).setOnClickListener { dismiss() }
@@ -90,9 +91,35 @@ class ProductPhotoFullscreenDialogFragment : DialogFragment() {
         }
     }
 
+    /** Shows "Edit foto" for photos the POS can address by id; a saved edit closes this old copy. */
+    private fun setupEditButton(button: View) {
+        val args = requireArguments()
+        val productId = args.getLong(ARG_PRODUCT_ID, NO_ID)
+        val photoId = args.getLong(ARG_PHOTO_ID, NO_ID)
+        if (productId == NO_ID || photoId == NO_ID) return
+        button.visibility = View.VISIBLE
+        button.setOnClickListener {
+            if (configStore.getAccessToken().isNullOrBlank()) {
+                Toast.makeText(requireContext(), R.string.pos_login_required, Toast.LENGTH_LONG).show()
+                return@setOnClickListener
+            }
+            if (childFragmentManager.findFragmentByTag(ProductPhotoEditDialogFragment.TAG) != null) return@setOnClickListener
+            ProductPhotoEditDialogFragment
+                .forPosPhoto(args.getString(ARG_REFERENCE).orEmpty(), productId, photoId)
+                .show(childFragmentManager, ProductPhotoEditDialogFragment.TAG)
+        }
+        childFragmentManager.setFragmentResultListener(
+            ProductPhotoEditDialogFragment.SAVED_RESULT_KEY,
+            viewLifecycleOwner
+        ) { _, _ ->
+            parentFragmentManager.setFragmentResult(PHOTOS_CHANGED_RESULT_KEY, Bundle.EMPTY)
+            dismiss()
+        }
+    }
+
     /**
      * Shows "Jadikan foto utama" for photos the POS can address by id. Making a photo primary
-     * reports [PRIMARY_RESULT_KEY] so the product page reloads its gallery.
+     * reports [PHOTOS_CHANGED_RESULT_KEY] so the product page reloads its gallery.
      */
     private fun setupPrimaryButton(button: MaterialButton) {
         val args = requireArguments()
@@ -127,7 +154,7 @@ class ProductPhotoFullscreenDialogFragment : DialogFragment() {
                 if (failure == null) {
                     requireArguments().putBoolean(ARG_IS_PRIMARY, true)
                     showPrimaryState(button, primary = true)
-                    parentFragmentManager.setFragmentResult(PRIMARY_RESULT_KEY, Bundle.EMPTY)
+                    parentFragmentManager.setFragmentResult(PHOTOS_CHANGED_RESULT_KEY, Bundle.EMPTY)
                     Toast.makeText(requireContext(), R.string.product_photo_primary_set, Toast.LENGTH_SHORT).show()
                 } else {
                     button.isEnabled = true
@@ -195,7 +222,8 @@ class ProductPhotoFullscreenDialogFragment : DialogFragment() {
 
     companion object {
         const val TAG = "product_photo_fullscreen"
-        const val PRIMARY_RESULT_KEY = "product_photo_primary_changed"
+        /** The primary photo changed or a photo was edited; reload the product. */
+        const val PHOTOS_CHANGED_RESULT_KEY = "product_photos_changed"
         private const val ARG_REFERENCE = "photo_reference"
         private const val ARG_POSITION = "photo_position"
         private const val ARG_PRODUCT_ID = "product_id"
