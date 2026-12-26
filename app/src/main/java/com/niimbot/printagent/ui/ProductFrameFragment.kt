@@ -1,5 +1,6 @@
 package com.niimbot.printagent.ui
 
+import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.net.Uri
 import android.os.Build
@@ -8,6 +9,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.EditText
+import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.ProgressBar
 import android.widget.TextView
@@ -76,6 +78,7 @@ class ProductFrameFragment : Fragment() {
     private var finished = false
     private var loading = false
     private var busy = false
+    private var shownOrientation = Configuration.ORIENTATION_UNDEFINED
     private var renderJob: Job? = null
 
     private val pickPhoto = registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
@@ -91,10 +94,47 @@ class ProductFrameFragment : Fragment() {
         inflater: LayoutInflater,
         container: ViewGroup?,
         savedInstanceState: Bundle?
-    ): View = inflater.inflate(R.layout.fragment_product_frame, container, false)
+    ): View = FrameLayout(requireContext()).also {
+        // The frame stays while its content is swapped for the other orientation's layout.
+        inflater.inflate(R.layout.fragment_product_frame, it)
+    }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+        bindContent(view)
+
+        finished = savedInstanceState?.getBoolean(STATE_FINISHED) ?: false
+        val restoredUri = savedInstanceState?.let {
+            BundleCompat.getParcelable(it, STATE_PHOTO_URI, Uri::class.java)
+        }
+        updateUi()
+        when {
+            restoredUri != null -> loadPhoto(restoredUri)
+            // Opening the feature goes straight to choosing the photo.
+            savedInstanceState == null -> launchPicker()
+        }
+    }
+
+    /** Swaps to the layout for the new orientation; the photo, text and running work are kept. */
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        val root = view as? ViewGroup ?: return
+        if (newConfig.orientation == shownOrientation) return
+        val image = preview.drawable
+        val oldFooter = footerInput
+        val footerFocused = oldFooter.hasFocus()
+        root.removeAllViews()
+        layoutInflater.inflate(R.layout.fragment_product_frame, root)
+        bindContent(root, footerText = oldFooter.text)
+        preview.setImageDrawable(image)
+        updateUi()
+        if (footerFocused && footerInput.requestFocus()) {
+            footerInput.setSelection(oldFooter.selectionStart.coerceIn(0, footerInput.length()))
+        }
+    }
+
+    private fun bindContent(view: View, footerText: CharSequence? = null) {
+        shownOrientation = resources.configuration.orientation
         preview = view.findViewById(R.id.iv_product_frame_preview)
         emptyPanel = view.findViewById(R.id.panel_product_frame_empty)
         progress = view.findViewById(R.id.progress_product_frame)
@@ -117,18 +157,8 @@ class ProductFrameFragment : Fragment() {
         editAgainButton.setOnClickListener { editAgain() }
         downloadButton.setOnClickListener { download() }
         saveProductButton.setOnClickListener { showProductPicker() }
+        footerText?.let(footerInput::setText)
         footerInput.doAfterTextChanged { if (photo != null && !finished) scheduleRender(RENDER_DEBOUNCE_MS) }
-
-        finished = savedInstanceState?.getBoolean(STATE_FINISHED) ?: false
-        val restoredUri = savedInstanceState?.let {
-            BundleCompat.getParcelable(it, STATE_PHOTO_URI, Uri::class.java)
-        }
-        updateUi()
-        when {
-            restoredUri != null -> loadPhoto(restoredUri)
-            // Opening the feature goes straight to choosing the photo.
-            savedInstanceState == null -> launchPicker()
-        }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {

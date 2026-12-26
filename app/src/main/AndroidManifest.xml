@@ -38,8 +38,12 @@
             android:exported="false"
             android:theme="@style/Theme.LithiaLabelPrinter.Camera" />
 
+        <!-- Rotation is handled in place: recreating the activity would close every open dialog
+             form and cancel the work behind it. Screens with a landscape layout re-inflate it in
+             onConfigurationChanged. -->
         <activity
             android:name=".ui.MainActivity"
+            android:configChanges="orientation|screenSize|screenLayout|keyboard|keyboardHidden|navigation"
             android:exported="true"
             android:launchMode="singleTop"
             android:theme="@style/Theme.LithiaLabelPrinter.NoActionBar">

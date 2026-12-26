@@ -41,11 +41,14 @@ object AppAppearance {
         AppLanguage.code = language(context)
     }
 
-    /** Context for an activity: chosen language and text size. */
+    /**
+     * Context for an activity: chosen language and text size. Only those two values are overridden;
+     * a full copy would also freeze the orientation and screen size of the moment it was made.
+     */
     fun wrap(base: Context): Context {
-        val config = Configuration(base.resources.configuration)
+        val config = Configuration()
         config.setLocale(Locale(language(base)))
-        config.fontScale = config.fontScale * textScale(base)
+        config.fontScale = base.resources.configuration.fontScale * textScale(base)
         return base.createConfigurationContext(config)
     }
 

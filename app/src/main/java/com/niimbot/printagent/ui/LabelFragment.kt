@@ -2,6 +2,7 @@ package com.niimbot.printagent.ui
 
 import android.content.Intent
 import android.app.DatePickerDialog
+import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
@@ -128,6 +129,7 @@ class LabelFragment : Fragment() {
     private var applyingProductSuggestion = false
     private val availableLabelSizes = LabelSize.entries.toMutableList()
     private var isTabletLayout = false
+    private var entryDatePicker: DatePickerDialog? = null
     private var brandLogo: Bitmap? = null
     private val selectedProductPhotos = mutableListOf<EditableProductPhoto.Pending>()
     private var nextLocalPhotoId = 0L
@@ -407,6 +409,21 @@ class LabelFragment : Fragment() {
         }
     }
 
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        if (view == null) return
+        // Phone or tablet does not change with rotation; only the room for the two dropdowns does.
+        val gap = (16 * resources.displayMetrics.density).toInt()
+        configureFormRow(labelOptionsRow, isTabletLayout && labelOptionsFitSideBySide(), gap)
+        // The system date picker has its own landscape layout, so reopen it on the same date.
+        entryDatePicker?.takeIf { it.isShowing }?.let { open ->
+            val picker = open.datePicker
+            val (year, month, day) = Triple(picker.year, picker.month, picker.dayOfMonth)
+            open.dismiss()
+            openEntryDatePicker(year, month, day)
+        }
+    }
+
     private fun configureFormRow(row: LinearLayout, horizontal: Boolean, gap: Int) {
         row.orientation = if (horizontal) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
         for (index in 0 until row.childCount) {
@@ -432,16 +449,26 @@ class LabelFragment : Fragment() {
         runCatching {
             SimpleDateFormat("yyyy-MM-dd", Locale.US).apply { isLenient = false }.parse(current)
         }.getOrNull()?.let(calendar::setTime)
-        DatePickerDialog(
-            requireContext(),
-            { _, year, month, day ->
-                etTanggalMasuk.setText(String.format(Locale.US, "%04d-%02d-%02d", year, month + 1, day))
-                tilTanggalMasuk.error = null
-            },
+        openEntryDatePicker(
             calendar.get(Calendar.YEAR),
             calendar.get(Calendar.MONTH),
             calendar.get(Calendar.DAY_OF_MONTH)
-        ).show()
+        )
+    }
+
+    private fun openEntryDatePicker(year: Int, month: Int, day: Int) {
+        entryDatePicker = DatePickerDialog(
+            requireContext(),
+            { _, pickedYear, pickedMonth, pickedDay ->
+                etTanggalMasuk.setText(
+                    String.format(Locale.US, "%04d-%02d-%02d", pickedYear, pickedMonth + 1, pickedDay)
+                )
+                tilTanggalMasuk.error = null
+            },
+            year,
+            month,
+            day
+        ).also { it.show() }
     }
 
     private fun setupProductAutocomplete() {

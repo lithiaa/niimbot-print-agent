@@ -55,6 +55,10 @@
         <item name="shapeAppearance">@style/ShapeAppearance.LithiaLabelPrinter.Dialog</item>
         <item name="backgroundInsetStart">24dp</item>
         <item name="backgroundInsetEnd">24dp</item>
+        <!-- Material uses 80dp in portrait, which stays on a dialog that is then rotated and wastes
+             half of a landscape phone; 24dp suits both. -->
+        <item name="backgroundInsetTop">24dp</item>
+        <item name="backgroundInsetBottom">24dp</item>
     </style>
 
     <style name="ShapeAppearance.LithiaLabelPrinter.Dialog" parent="ShapeAppearance.MaterialComponents.LargeComponent">
