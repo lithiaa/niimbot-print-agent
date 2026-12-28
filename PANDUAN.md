@@ -292,12 +292,13 @@ Server lokal hanya dimaksudkan untuk jaringan lokal (LAN). Sistem lain harus ber
 
 ### Menerbitkan versi baru
 1. Naikkan `versionCode` (dan `versionName`) di `app/build.gradle.kts`.
-2. Jalankan dari Git Bash:
+2. Cara termudah di Windows: isi catatan rilis di `tools/release/notes.txt` (satu baris per poin), lalu klik dua kali `tools/release/publish-update.cmd`. Atau jalankan dari Git Bash (bukan PowerShell/CMD):
    ```bash
    tools/release/publish-update.sh --notes "Perubahan pertama" --notes "Perubahan kedua"
    ```
    Script ini membuat APK rilis, memeriksa tanda tangan, package, dan versinya, lalu mengunggahnya ke API POS. Server membuat `latest.json` sendiri. Tambahkan `--dry-run` untuk mencoba tanpa mengunggah.
 3. Script meminta username dan password **admin POS** (password tidak tampil). Password dan token tidak disimpan ke file mana pun.
+   Bila koneksi putus saat mengunggah, script mencoba ulang sampai 5 kali. Log ada di `app/build/update-release/publish.log`.
 4. `versionCode` harus lebih tinggi dari rilis terakhir, dan satu `versionCode` hanya bisa diunggah sekali.
 
 ### Kunci tanda tangan — wajib dibackup

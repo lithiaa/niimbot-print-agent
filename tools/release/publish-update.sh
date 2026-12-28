@@ -55,8 +55,11 @@ version_name="$(sed -n 's/^ *versionName = "\([^"]\+\)".*/\1/p' "$gradle_file" |
 if [ -n "$min_version" ] && { [ "$min_version" -lt 1 ] || [ "$min_version" -gt "$version_code" ]; }; then
     fail "--min-version must be between 1 and $version_code"
 fi
-echo "Release $version_name (versionCode $version_code)"
 mkdir -p "$WORK"
+# Keep a copy of the output for troubleshooting; it never contains the password or token.
+exec > >(tee "$WORK/publish.log") 2>&1
+trap 'sleep 0.5' EXIT # let tee print the last lines before the window prompts again
+echo "Release $version_name (versionCode $version_code), $(date '+%Y-%m-%d %H:%M:%S')"
 
 # The server only accepts a strictly higher versionCode; check first to avoid a wasted build.
 status="$(curl -sS --max-time 20 -o "$WORK/latest-check.json" -w '%{http_code}' "$UPDATE_API/latest.json" || true)"
@@ -128,14 +131,38 @@ token="$(printf '%s' "${login_response%$'\n'*}" | json_field access_token)"
 unset login_response
 [ -n "$token" ] || fail "login response has no access_token"
 
-echo "Uploading APK…"
 form=(-F "file=@app-release.apk;type=application/vnd.android.package-archive"
       --form-string "releaseNotes=$release_notes"
       --form-string "required=$required")
 [ -n "$min_version" ] && form+=(--form-string "minimumVersionCode=$min_version")
-# The token reaches curl through stdin (--config -), so it never shows up in the process list.
-upload_response="$(cd "$apk_dir" && printf 'header = "Authorization: Bearer %s"\n' "$token" \
-    | curl -sS --max-time 900 --config - -X POST "$UPDATE_API/releases" "${form[@]}" -w '\n%{http_code}')" || true
+# True when the server already publishes exactly this APK (an upload can succeed and lose its answer).
+already_published() {
+    local manifest
+    manifest="$(curl -fsS --max-time 20 -H 'Cache-Control: no-cache' "$UPDATE_API/latest.json" 2>/dev/null)" || return 1
+    [ "$(json_field versionCode <<<"$manifest")" = "$version_code" ] \
+        && [ "$(json_field sha256 <<<"$manifest" | tr 'A-F' 'a-f')" = "$sha256" ] || return 1
+    upload_response="$manifest"$'\n201'
+}
+# A dropped connection (HTTP 000, or 100 when it broke mid-upload) or a gateway error is retried. That is safe: the server refuses a
+# versionCode it already has, so the same release can never be stored twice.
+max_attempts=5
+for ((attempt = 1; attempt <= max_attempts; attempt++)); do
+    echo "Uploading APK (attempt $attempt of $max_attempts, can take a few minutes)…"
+    # The token reaches curl through stdin (--config -), so it never shows up in the process list.
+    upload_response="$(cd "$apk_dir" && printf 'header = "Authorization: Bearer %s"\n' "$token" \
+        | curl -sS --connect-timeout 30 --max-time 900 --config - -X POST "$UPDATE_API/releases" "${form[@]}" \
+            -w '\n%{http_code}')" || true
+    case "${upload_response##*$'\n'}" in
+        000|100|409|502|503|504|52?) ;;
+        *) break ;;
+    esac
+    if already_published; then echo "The server already has this APK."; break; fi
+    [ "${upload_response##*$'\n'}" != "409" ] || break
+    if [ "$attempt" -lt "$max_attempts" ]; then
+        echo "Upload interrupted (HTTP ${upload_response##*$'\n'}); trying again in $((attempt * 5)) seconds."
+        sleep $((attempt * 5))
+    fi
+done
 unset token
 upload_status="${upload_response##*$'\n'}"
 upload_body="${upload_response%$'\n'*}"
@@ -145,9 +172,10 @@ case "$upload_status" in
     409) fail "upload refused (HTTP 409): $upload_body" ;;
     413) fail "upload refused (HTTP 413): APK is larger than 95 MiB" ;;
     422) fail "upload refused (HTTP 422): $upload_body" ;;
+    000|100) fail "connection dropped on every attempt; try another network (for example a phone hotspot)" ;;
     *) fail "upload failed (HTTP $upload_status): $upload_body" ;;
 esac
-echo "Published (HTTP 201):"
+echo "Published:"
 printf '%s\n' "$upload_body" | "$py" -I -m json.tool
 
 echo "Checking the public files…"

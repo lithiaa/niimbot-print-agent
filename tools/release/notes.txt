@@ -1,0 +1,3 @@
+Edit foto barang: putar, potong, terang, kontras
+Jumlah cetakan resi PDF tampil lagi
+Pop-up tidak hilang saat HP diputar

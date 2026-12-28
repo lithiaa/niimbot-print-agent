@@ -56,7 +56,7 @@ Never commit the keystore or `signing.properties` (both are in `.gitignore`), an
 ## Publishing a release
 
 1. Increase `versionCode` (and `versionName`) in `app/build.gradle.kts`. It must be higher than the `versionCode` in the current `latest.json`; one `versionCode` can be uploaded only once.
-2. From Git Bash in the repository root, try a dry run, then publish:
+2. On Windows, put the release notes in `tools/release/notes.txt` (one per line) and double-click `tools/release/publish-update.cmd`. Or, from Git Bash (not PowerShell or CMD) in the repository root, try a dry run, then publish:
 
    ```bash
    tools/release/publish-update.sh --dry-run --notes "Perubahan pertama" --notes "Perubahan kedua"
@@ -67,7 +67,7 @@ Never commit the keystore or `signing.properties` (both are in `.gitignore`), an
 
 3. The script asks for a POS admin username and password (the password is hidden). Alternatively set `POS_ADMIN_USERNAME` and `POS_ADMIN_PASSWORD` in the shell first. The password and token are never written to disk, printed, or put on a command line.
 
-The script checks `latest.json` first, builds the release APK, verifies its signature, package and `versionCode` with `apksigner` and `aapt2`, refuses APKs above 95 MiB, logs in, uploads, and finally downloads the public `latest.json` and APK to compare version, SHA-256 and size.
+The script checks `latest.json` first, builds the release APK, verifies its signature, package and `versionCode` with `apksigner` and `aapt2`, refuses APKs above 95 MiB, logs in, uploads, and finally downloads the public `latest.json` and APK to compare version, SHA-256 and size. A dropped connection or gateway error during the upload is retried, up to 5 attempts; before each retry it checks whether the server already has this APK. The output is also saved to `app/build/update-release/publish.log`, without the password or token.
 
 | Upload status | Meaning | What to do |
 |---|---|---|
