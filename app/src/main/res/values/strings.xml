@@ -229,7 +229,7 @@
     <string name="buyer_notice_queue_size">Label 50 × 30 mm</string>
     <string name="buyer_notice_queue_description">Peringatan unboxing &amp; review Shopee</string>
     <string name="printer_quick_print_title">Uji cetak</string>
-    <string name="printer_action_help">Aktif setelah printer terhubung. Label Peringatan dan Resi PDF ada di Dasbor.</string>
+    <string name="printer_action_help">Printer terhubung otomatis saat mencetak, lalu dilepas 10 detik setelah selesai supaya bisa dipakai HP lain. Label Peringatan dan Resi PDF ada di Dasbor.</string>
     <string name="dashboard_feature_supplier_orders">Pesanan Supplier</string>
     <string name="dashboard_feature_product_frame">Bingkai Foto</string>
     <string name="dashboard_feature_buyer_notice">Label Peringatan</string>
@@ -305,7 +305,7 @@
     <string name="pdf_receipt_copies_total">%1$d halaman × %2$d = %3$d lembar</string>
     <string name="pdf_receipt_reading">Membaca PDF…</string>
     <string name="pdf_receipt_invalid">PDF tidak dapat dibuka: %1$s</string>
-    <string name="pdf_receipt_printer_required">Hubungkan printer sebelum mencetak PDF.</string>
+    <string name="pdf_receipt_printer_required">Pilih printer di tab Printer dulu.</string>
     <string name="pdf_receipt_started">Resi masuk antrean cetak: %1$d lembar. Statusnya ada di riwayat cetak (tab Printer).</string>
     <string name="pdf_receipt_file_unavailable">File PDF tidak bisa dibuka lagi. Pilih ulang file dari Resi PDF.</string>
     <string name="pdf_receipt_partial_failure">Berhenti setelah %1$d dari %2$d halaman tercetak: %3$s</string>
@@ -324,6 +324,7 @@
     <string name="printer_not_paired">Belum ada printer terpasang</string>
     <string name="printer_connected">Terhubung</string>
     <string name="printer_connecting">Menghubungkan…</string>
+    <string name="printer_standby">Siaga</string>
     <string name="printer_disconnected">Terputus</string>
     <string name="printer_battery_unavailable">Tidak tersedia</string>
     <string name="printer_pair_success">Terhubung dengan %1$s</string>
@@ -363,7 +364,7 @@
     <string name="job_retry_message_pdf">Semua halaman resi “%1$s” akan dicetak ulang. Halaman yang sudah keluar sebelumnya ikut tercetak lagi.</string>
     <string name="job_retry_confirm">Cetak Ulang</string>
     <string name="job_retry_success">Masuk antrean cetak lagi.</string>
-    <string name="job_retry_waiting_printer">Masuk antrean cetak lagi. Akan dicetak setelah printer terhubung.</string>
+    <string name="job_retry_waiting_printer">Masuk antrean cetak lagi. Akan dicetak setelah printer dipilih di tab Printer.</string>
     <string name="job_retry_unavailable">Tugas ini sudah tidak bisa dicetak ulang.</string>
     
     <!-- Logs -->
@@ -617,6 +618,8 @@ Catatan kendala:
     <string name="print_service_channel_name">Layanan Cetak Label</string>
     <string name="print_service_channel_description">Layanan cetak latar belakang untuk printer label XPrinter</string>
     <string name="print_service_connected">Printer terhubung ✅</string>
+    <string name="print_service_connecting">Menghubungkan ke printer…</string>
+    <string name="print_service_standby">Siaga, printer terhubung otomatis saat mencetak</string>
     <string name="print_service_disconnected">Printer terputus 🔴</string>
     <string name="printer_nearby_title">Perangkat sekitar</string>
     <string name="printer_nearby_description">Muat printer yang sudah dipasangkan melalui Bluetooth Android</string>

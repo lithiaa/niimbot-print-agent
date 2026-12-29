@@ -43,7 +43,7 @@ import kotlinx.coroutines.withContext
  */
 class PrintShortcuts(
     private val fragment: Fragment,
-    private val isPrinterConnected: () -> Boolean
+    private val hasSavedPrinter: () -> Boolean
 ) {
     private var readingPdf = false
 
@@ -249,7 +249,7 @@ class PrintShortcuts(
         dialog.setOnShowListener {
             renderCopies()
             dialog.getButton(DialogInterface.BUTTON_POSITIVE).setOnClickListener {
-                if (!isPrinterConnected()) {
+                if (!hasSavedPrinter()) {
                     Toast.makeText(context, R.string.pdf_receipt_printer_required, Toast.LENGTH_LONG).show()
                     return@setOnClickListener
                 }

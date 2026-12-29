@@ -227,7 +227,7 @@
     <string name="buyer_notice_queue_size">Label 50 × 30 mm</string>
     <string name="buyer_notice_queue_description">Unboxing notice &amp; Shopee review</string>
     <string name="printer_quick_print_title">Test print</string>
-    <string name="printer_action_help">Available once the printer is connected. Notice Label and PDF Receipt are on the Dashboard.</string>
+    <string name="printer_action_help">The printer connects by itself when printing and is released 10 seconds after it finishes, so another phone can use it. Notice Label and PDF Receipt are on the Dashboard.</string>
     <string name="dashboard_feature_supplier_orders">Supplier Orders</string>
     <string name="dashboard_feature_product_frame">Photo Frame</string>
     <string name="dashboard_feature_buyer_notice">Notice Label</string>
@@ -303,7 +303,7 @@
     <string name="pdf_receipt_copies_total">%1$d pages × %2$d = %3$d sheets</string>
     <string name="pdf_receipt_reading">Reading PDF…</string>
     <string name="pdf_receipt_invalid">The PDF cannot be opened: %1$s</string>
-    <string name="pdf_receipt_printer_required">Connect the printer before printing a PDF.</string>
+    <string name="pdf_receipt_printer_required">Choose a printer in the Printer tab first.</string>
     <string name="pdf_receipt_started">Receipt queued: %1$d sheets. Its status is in the print history (Printer tab).</string>
     <string name="pdf_receipt_file_unavailable">The PDF file can no longer be opened. Pick the file again from PDF Receipt.</string>
     <string name="pdf_receipt_partial_failure">Stopped after %1$d of %2$d pages were printed: %3$s</string>
@@ -322,6 +322,7 @@
     <string name="printer_not_paired">No printer paired yet</string>
     <string name="printer_connected">Connected</string>
     <string name="printer_connecting">Connecting…</string>
+    <string name="printer_standby">Standby</string>
     <string name="printer_disconnected">Disconnected</string>
     <string name="printer_battery_unavailable">Not available</string>
     <string name="printer_pair_success">Connected to %1$s</string>
@@ -361,7 +362,7 @@
     <string name="job_retry_message_pdf">Every page of receipt “%1$s” will be printed again, including pages that already came out.</string>
     <string name="job_retry_confirm">Print Again</string>
     <string name="job_retry_success">Queued for printing again.</string>
-    <string name="job_retry_waiting_printer">Queued for printing again. It will print once the printer is connected.</string>
+    <string name="job_retry_waiting_printer">Queued for printing again. It will print once a printer is chosen in the Printer tab.</string>
     <string name="job_retry_unavailable">This job can no longer be printed again.</string>
 
     <!-- Settings -->
@@ -612,6 +613,8 @@ Issues:
     <string name="print_service_channel_name">Label Print Service</string>
     <string name="print_service_channel_description">Background print service for XPrinter label printers</string>
     <string name="print_service_connected">Printer connected ✅</string>
+    <string name="print_service_connecting">Connecting to the printer…</string>
+    <string name="print_service_standby">Standby, the printer connects when printing</string>
     <string name="print_service_disconnected">Printer disconnected 🔴</string>
     <string name="printer_nearby_title">Nearby devices</string>
     <string name="printer_nearby_description">Load printers already paired in Android Bluetooth</string>

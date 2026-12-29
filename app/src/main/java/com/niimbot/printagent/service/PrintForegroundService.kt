@@ -16,6 +16,7 @@ import android.os.PowerManager
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import com.niimbot.printagent.R
+import com.niimbot.printagent.ble.PrinterSharingRules
 import com.niimbot.printagent.ble.XPrinterBluetoothManager
 import com.niimbot.printagent.data.AppDatabase
 import com.niimbot.printagent.data.LogAction
@@ -94,11 +95,12 @@ class PrintForegroundService : Service() {
         updateNotification()
         when (state) {
             XPrinterBluetoothManager.STATE_CONNECTED -> {
+                renewWakeLock()
                 prefs.edit().putLong("last_connected", System.currentTimeMillis()).apply()
                 // Pending jobs wait for a connection; resume the queue as soon as one exists.
                 queueSignal.trySend(Unit)
             }
-            // No automatic reconnect: the user reconnects from the Printer tab.
+            // A dropped or released link is only opened again for the next print.
             else -> Unit
         }
     }
@@ -131,14 +133,8 @@ class PrintForegroundService : Service() {
             }
         }
 
-        // Single connection attempt to the saved XPrinter when the service starts.
-        // There is no retry loop; later reconnects happen from the Printer tab.
-        val savedMac = prefs.getString("printer_mac", null)
-        savedMac?.let { mac ->
-            xPrinterManager.connect(mac) { success, error ->
-                Log.i(TAG, "XPrinter auto-connect result: $success ${error.orEmpty()}")
-            }
-        }
+        // The saved printer is not connected here: holding it would lock out the other phones that
+        // share it. The queue connects when there is something to print.
 
         // Start queue processor
         queueJob = serviceScope.launch { processQueue() }
@@ -192,7 +188,7 @@ class PrintForegroundService : Service() {
         queueSignal.close()
         serviceScope.cancel()
         printServer.stop()
-        xPrinterManager.cleanup()
+        xPrinterManager.disconnect()
         releaseWakeLock()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
             stopForeground(STOP_FOREGROUND_REMOVE)
@@ -237,8 +233,17 @@ class PrintForegroundService : Service() {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
 
-        val connected = xPrinterManager.connectionStateLive.value == XPrinterBluetoothManager.STATE_CONNECTED
-        val statusText = contentOverride ?: str(if (connected) R.string.print_service_connected else R.string.print_service_disconnected)
+        val statusText = contentOverride ?: str(
+            when (xPrinterManager.connectionStateLive.value) {
+                XPrinterBluetoothManager.STATE_CONNECTED -> R.string.print_service_connected
+                XPrinterBluetoothManager.STATE_CONNECTING -> R.string.print_service_connecting
+                else -> if (savedPrinterMac() != null) {
+                    R.string.print_service_standby
+                } else {
+                    R.string.print_service_disconnected
+                }
+            }
+        )
 
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setContentTitle(str(R.string.app_name))
@@ -263,7 +268,16 @@ class PrintForegroundService : Service() {
         wakeLock = powerManager.newWakeLock(
             PowerManager.PARTIAL_WAKE_LOCK,
             "LithiaLabelPrinter::WakeLock"
-        ).apply { acquire(60 * 60 * 1000L) } // acquire max 1 hour, re-acquired if needed
+        ).apply { setReferenceCounted(false) }
+        renewWakeLock()
+    }
+
+    /**
+     * Held for at most 1 hour after the last print or connection. Without it a sleeping phone would
+     * not release the printer in time for the others.
+     */
+    private fun renewWakeLock() {
+        wakeLock?.acquire(60 * 60 * 1000L)
     }
 
     private fun releaseWakeLock() {
@@ -290,16 +304,18 @@ class PrintForegroundService : Service() {
             while (true) {
                 val job = database.printJobDao().getNextPendingSync() ?: break
 
-                // Check printer before claiming the Room job.
-                if (!isSelectedPrinterConnected()) {
-                    database.printJobDao().updateStatusIfCurrent(
+                // Connect before claiming the Room job, so it can still be cancelled while waiting.
+                renewWakeLock()
+                if (!connectForJob(job.id)) {
+                    val stillPending = database.printJobDao().updateStatusIfCurrent(
                         id = job.id,
                         expectedStatus = PrintStatus.PENDING,
                         newStatus = PrintStatus.PENDING,
                         error = PrintMessages.notConnected(),
                         updatedAt = Date()
-                    )
-                    // Wait for the connection observer to signal the queue instead of polling.
+                    ) == 1
+                    if (!stillPending) continue
+                    // The next print or a manual reconnect signals the queue again.
                     break
                 }
 
@@ -373,6 +389,29 @@ class PrintForegroundService : Service() {
         }
     }
 
+    /**
+     * Connects to the saved printer for [jobId], waiting while another phone is using it. Returns
+     * false when it stays unreachable, no printer is saved, or the job was cancelled meanwhile.
+     */
+    private suspend fun connectForJob(jobId: Long): Boolean {
+        var attempts = 0
+        return xPrinterManager.ensureConnected(PrinterSharingRules.CONNECT_WAIT_MS) {
+            val waiting = database.printJobDao().getByIdSync(jobId)?.status == PrintStatus.PENDING
+            if (waiting && attempts++ == 1) {
+                database.printJobDao().updateStatusIfCurrent(
+                    id = jobId,
+                    expectedStatus = PrintStatus.PENDING,
+                    newStatus = PrintStatus.PENDING,
+                    error = PrintMessages.waitingForPrinter(),
+                    updatedAt = Date()
+                )
+            }
+            if (waiting) savedPrinterMac() else null
+        }
+    }
+
+    private fun savedPrinterMac(): String? = prefs.getString("printer_mac", null)
+
     private suspend fun recoverInterruptedJobs() {
         database.printJobDao().getByStatusSync(PrintStatus.PRINTING).forEach { job ->
             markPrintFailed(job.id, PrintMessages.interrupted())
@@ -412,11 +451,12 @@ class PrintForegroundService : Service() {
             resultChannel.trySend(success)
             if (!success) Log.e(TAG, "XPrinter print error for $logContext: $error")
         }
-        return withTimeoutOrNull(timeoutMs) { resultChannel.receive() } ?: false
+        return withTimeoutOrNull(timeoutMs) { resultChannel.receive() } ?: run {
+            // Never keep a printer that stopped answering: that would block the other phones too.
+            xPrinterManager.disconnect()
+            false
+        }
     }
-
-    private fun isSelectedPrinterConnected(): Boolean =
-        xPrinterManager.connectionStateLive.value == XPrinterBluetoothManager.STATE_CONNECTED
 
     private suspend fun handlePrintFailure(job: PrintJob) {
         if (job.retryCount < 3) {
@@ -517,7 +557,7 @@ class PrintForegroundService : Service() {
             ShippingLabelPdfDocument.open(contentResolver, uri).use { document ->
                 totalPages = document.pageCount
                 for (pageIndex in 0 until document.pageCount) {
-                    if (!isSelectedPrinterConnected()) throw IOException(PrintMessages.disconnected())
+                    if (!xPrinterManager.isConnected) throw IOException(PrintMessages.disconnected())
                     updateNotification(
                         str(R.string.pdf_receipt_notification_progress, pageIndex + 1, document.pageCount)
                     )

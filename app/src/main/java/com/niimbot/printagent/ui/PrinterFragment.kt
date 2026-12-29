@@ -219,10 +219,9 @@ class PrinterFragment : Fragment() {
                 action = PrintForegroundService.ACTION_ENQUEUE
             }
             androidx.core.content.ContextCompat.startForegroundService(context, intent)
-            val connected = xPrinterManager.connectionStateLive.value == XPrinterBluetoothManager.STATE_CONNECTED
             Toast.makeText(
                 context,
-                if (connected) R.string.job_retry_success else R.string.job_retry_waiting_printer,
+                if (savedPrinter?.macAddress != null) R.string.job_retry_success else R.string.job_retry_waiting_printer,
                 Toast.LENGTH_SHORT
             ).show()
         }
@@ -236,7 +235,7 @@ class PrinterFragment : Fragment() {
                 tvPrinterMac?.text = "—"
                 tvPrinterModel?.text = "—"
                 btnForgetPrinter?.visibility = View.GONE
-                btnReconnectPrinter?.visibility = View.GONE
+                updateConnectionUi()
                 return@observe
             }
             if (config.printerType != TYPE_XPRINTER) {
@@ -275,15 +274,16 @@ class PrinterFragment : Fragment() {
         tvConnectionStatus?.text = when (state) {
             connectedState -> getString(R.string.printer_connected)
             connectingState -> getString(R.string.printer_connecting)
-            else -> getString(R.string.printer_disconnected)
+            else -> getString(
+                if (savedPrinter?.macAddress != null) R.string.printer_standby else R.string.printer_disconnected
+            )
         }
-        btnTestPrint?.isEnabled = state == connectedState
-        // Reconnecting is manual only: show the button while a saved printer is not connected.
+        // Printing connects by itself, so a saved printer is enough.
+        btnTestPrint?.isEnabled = savedPrinter?.macAddress != null
+        // Only needed to check the printer or to retry waiting jobs right away.
         btnReconnectPrinter?.visibility =
             if (savedPrinter?.macAddress != null && state != connectedState) View.VISIBLE else View.GONE
         btnReconnectPrinter?.isEnabled = state != connectingState
-        // Forgetting mid-connect would let the pending connect finish on the forgotten printer.
-        btnForgetPrinter?.isEnabled = state != connectingState
         tvBattery?.setText(R.string.printer_battery_unavailable)
     }
 

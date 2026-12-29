@@ -12,6 +12,10 @@ object PrintMessages {
     }
 
     private val NOT_CONNECTED = Phrase("Printer tidak terhubung", "Printer not connected")
+    private val WAITING = Phrase(
+        "Menunggu printer (mungkin sedang dipakai HP lain)",
+        "Waiting for the printer (another phone may be using it)"
+    )
     private val DISCONNECTED = Phrase("Printer terputus", "Printer disconnected")
     private val NO_RESPONSE = Phrase("Printer tidak merespons", "Printer not responding")
     private val MAX_RETRIES = Phrase("Batas percobaan ulang terlampaui", "Max retries exceeded")
@@ -23,7 +27,7 @@ object PrintMessages {
     private val BLE_TIMEOUT = Phrase("Waktu tunggu cetak BLE habis", "BLE print timeout")
 
     // Longest first, so "Printer terputus" does not eat the start of the interrupted message.
-    private val PHRASES = listOf(INTERRUPTED, MAX_RETRIES, NOT_CONNECTED, NO_RESPONSE, DISCONNECTED, RFID, BLE_TIMEOUT)
+    private val PHRASES = listOf(INTERRUPTED, WAITING, MAX_RETRIES, NOT_CONNECTED, NO_RESPONSE, DISCONNECTED, RFID, BLE_TIMEOUT)
 
     private val RETRY = Regex("(?:Percobaan ulang|Retry)\\s+(\\d+)/3", RegexOption.IGNORE_CASE)
     private val PARTIAL = Regex(
@@ -32,6 +36,7 @@ object PrintMessages {
     )
 
     fun notConnected(): String = NOT_CONNECTED.text()
+    fun waitingForPrinter(): String = WAITING.text()
     fun disconnected(): String = DISCONNECTED.text()
     fun noResponse(): String = NO_RESPONSE.text()
     fun maxRetries(): String = MAX_RETRIES.text()

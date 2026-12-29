@@ -60,9 +60,8 @@ class DashboardFragment : Fragment() {
 
     private var statisticsJob: Job? = null
     private val numberFormat = NumberFormat.getIntegerInstance(Locale("id", "ID"))
-    private val printShortcuts = PrintShortcuts(this) {
-        xPrinterManager.connectionStateLive.value == XPrinterBluetoothManager.STATE_CONNECTED
-    }
+    private var hasSavedPrinter = false
+    private val printShortcuts = PrintShortcuts(this) { hasSavedPrinter }
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -143,26 +142,30 @@ class DashboardFragment : Fragment() {
     }
 
     private fun observePrinterStatus() {
-        xPrinterManager.connectionStateLive.observe(viewLifecycleOwner) { state ->
-            val statusText = when (state) {
-                XPrinterBluetoothManager.STATE_CONNECTED -> R.string.printer_connected
-                XPrinterBluetoothManager.STATE_CONNECTING -> R.string.printer_connecting
-                else -> R.string.printer_disconnected
-            }
-            val statusColor = when (state) {
-                XPrinterBluetoothManager.STATE_CONNECTED -> R.color.success
-                XPrinterBluetoothManager.STATE_CONNECTING -> R.color.warning
-                else -> R.color.error
-            }
-            printerStatus.setText(statusText)
-            printerStatusDot.backgroundTintList = ColorStateList.valueOf(
-                ContextCompat.getColor(requireContext(), statusColor)
-            )
-        }
+        xPrinterManager.connectionStateLive.observe(viewLifecycleOwner) { showPrinterStatus() }
 
         database.printerConfigDao().getConfig().observe(viewLifecycleOwner) { config ->
+            hasSavedPrinter = config?.macAddress != null
             printerMac.text = config?.macAddress ?: getString(R.string.printer_not_paired)
+            showPrinterStatus()
         }
+    }
+
+    private fun showPrinterStatus() {
+        val (statusText, statusColor) = when (xPrinterManager.connectionStateLive.value) {
+            XPrinterBluetoothManager.STATE_CONNECTED -> R.string.printer_connected to R.color.success
+            XPrinterBluetoothManager.STATE_CONNECTING -> R.string.printer_connecting to R.color.warning
+            // Not being connected is normal between prints; only a missing printer needs attention.
+            else -> if (hasSavedPrinter) {
+                R.string.printer_standby to R.color.text_secondary
+            } else {
+                R.string.printer_disconnected to R.color.error
+            }
+        }
+        printerStatus.setText(statusText)
+        printerStatusDot.backgroundTintList = ColorStateList.valueOf(
+            ContextCompat.getColor(requireContext(), statusColor)
+        )
     }
 
     private fun loadStatistics() {

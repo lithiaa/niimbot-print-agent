@@ -1,3 +1,4 @@
 Edit foto barang: putar, potong, terang, kontras
 Jumlah cetakan resi PDF tampil lagi
 Pop-up tidak hilang saat HP diputar
+Printer terhubung otomatis saat mencetak dan dilepas setelah 10 detik, jadi bisa dipakai bergantian oleh beberapa HP

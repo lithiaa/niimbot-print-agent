@@ -106,6 +106,9 @@ Buka aplikasi dan izinkan **Nearby devices / Bluetooth** serta **Notifikasi**. I
 2. Buka tab **Printer** di aplikasi, pilih printer dari daftar perangkat yang sudah di-pair, lalu hubungkan.
 3. Pilih **resolusi printer: 203 atau 300 DPI**, sesuai spesifikasi printer.
 4. Tap **Uji cetak**. Printer akan mencetak "LABEL UJI".
+5. Printer ini tersimpan. Berikutnya cukup mencetak seperti biasa; aplikasi menghubungkan printer sendiri.
+
+Untuk memakai satu printer dengan dua HP atau lebih, lakukan langkah 1–4 di **setiap HP**.
 
 ### 3. Login Lithia POS
 1. Buka **Pengaturan → Lithia POS**, lalu masukkan username dan password POS.
@@ -191,9 +194,11 @@ Saat mengganti foto, hasil edit diunggah dulu dan foto lama baru dihapus setelah
 
 ### Printer
 - Status koneksi, antrean cetak, dan uji cetak.
-- Status koneksi mengikuti sambungan sebenarnya. Saat printer dimatikan, keluar jangkauan, atau Bluetooth ponsel dimatikan, status langsung berubah menjadi **Terputus** tanpa menunggu cetakan gagal.
-- **Cetak ulang** (ikon panah melingkar): muncul pada job yang **Gagal** atau **Dibatalkan**. Job masuk antrean lagi dari awal; kalau printer belum terhubung, job menunggu sampai printer tersambung. Untuk Resi PDF, file aslinya harus masih ada; bila sudah dihapus atau dipindah, pilih ulang dari **Resi PDF**.
-- **Hubungkan Ulang**: muncul saat printer tersimpan sedang terputus. Aplikasi hanya mencoba menyambung sekali saat layanan dimulai; setelah itu tidak ada percobaan otomatis, jadi sambung ulang lewat tombol ini.
+- **Satu printer untuk beberapa HP**: printer hanya menerima satu sambungan, jadi HP memakainya bergantian. Saat mencetak, aplikasi menghubungkan printer tersimpan, mencetak, lalu melepasnya **10 detik** setelah label terakhir keluar. Cetakan baru sebelum 10 detik memakai sambungan yang sama.
+- Kalau printer sedang dipakai HP lain atau mati, job tetap **Menunggu** dan aplikasi mencoba lagi setiap beberapa detik sampai 3 menit. Setelah itu job tetap di antrean dan dicetak saat Anda mencetak lagi, membuka ulang aplikasi, atau mengetuk **Hubungkan Ulang**. Job yang menunggu bisa dibatalkan.
+- Status **Siaga** berarti printer tersimpan dan akan terhubung otomatis saat mencetak. Status **Terhubung** berarti HP ini sedang memegang printer.
+- **Cetak ulang** (ikon panah melingkar): muncul pada job yang **Gagal** atau **Dibatalkan**. Job masuk antrean lagi dari awal; printer dihubungkan otomatis. Untuk Resi PDF, file aslinya harus masih ada; bila sudah dihapus atau dipindah, pilih ulang dari **Resi PDF**.
+- **Hubungkan Ulang**: untuk mengecek printer atau langsung mencetak job yang tertahan. Sambungan ini juga dilepas setelah 10 detik tidak dipakai.
 - Riwayat job cetak hanya menyimpan **50 job terakhir**. Job yang masih menunggu atau sedang dicetak tidak pernah dihapus.
 
 ### Log Aktivitas & Riwayat
@@ -214,7 +219,7 @@ Aplikasi menjalankan server HTTP (Ktor) di `0.0.0.0:8080`. API ini **tanpa auten
 
 | Method | Path | Fungsi |
 |---|---|---|
-| `GET` | `/health` | Cek server: `printerConnected`, `queueSize`, `uptime` |
+| `GET` | `/health` | Cek server: `printerConnected` (hanya `true` selama printer sedang dipegang HP ini), `queueSize`, `uptime` |
 | `GET` | `/status` | Status printer, antrean (pending/printing/failed), dan statistik |
 | `POST` | `/print` | Kirim job cetak (JSON) |
 | `GET` | `/jobs` | 50 job terakhir, atau filter `?status=pending\|printing\|failed\|done` |
@@ -322,8 +327,8 @@ Versi sebelum 1.1.0 ditandatangani kunci debug, sehingga tidak bisa langsung dip
 | Printer belum di-pair | Pair dulu dari pengaturan Bluetooth Android |
 | Izin belum diberi | Settings → Apps → Lithia Label Printer → Permissions → Nearby devices |
 | Printer mati atau jauh | Nyalakan printer, jarak < 5 meter |
-| Terhubung ke perangkat lain | Putuskan printer dari HP atau aplikasi lain |
-| Printer sempat mati / terputus | Nyalakan printer, lalu tap **Hubungkan Ulang** di tab Printer (tidak ada sambung ulang otomatis) |
+| Sedang dipakai HP lain | Tunggu giliran; aplikasi mencoba lagi otomatis sampai 3 menit. Semua HP harus memakai versi aplikasi ini, karena versi lama tidak melepas printer |
+| Printer sempat mati / terputus | Nyalakan printer, lalu cetak lagi atau tap **Hubungkan Ulang** di tab Printer |
 
 ### Hasil cetak salah
 | Gejala | Solusi |
